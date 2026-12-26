@@ -82,6 +82,10 @@ export function friendlyDbError(error: unknown): string {
     return 'Esta viagem tem multas vinculadas e não pode ser excluída.';
   }
 
+  // Nome repetido: assentamento, gleba ou serviço
+  const repetido = /(settlements|glebas|demand_types)_nome_unico/i.exec(msg)?.[1];
+  if (repetido) return { settlements: 'Já existe um assentamento com esse nome.', glebas: 'Já existe uma gleba com esse nome neste assentamento.', demand_types: 'Já existe um serviço com esse nome.' }[repetido.toLowerCase()]!;
+
   // CPF/CNPJ duplicado
   if (code === '23505' || /duplicate key|producers_cpf_key/i.test(msg)) {
     return 'Já existe um cadastro com este CPF/CNPJ. Use a busca para localizá-lo.';
