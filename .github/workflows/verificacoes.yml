@@ -1,0 +1,265 @@
+name: Verificações
+
+# Roda a cada envio de código (qualquer branch) e em pull requests.
+# NÃO publica nada e NÃO toca a produção:
+#   - app: trava de dados pessoais, tipos, testes e build;
+#   - banco: sobe um Supabase TEMPORÁRIO (descartado no fim), aplica TODAS as
+#     migrations do zero e roda os testes de permissões (supabase/tests).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  # Chamado pelo workflow de migrations: só aplica na produção se passar aqui.
+  workflow_call:
+
+concurrency:
+  # github.workflow difere quando chamado pelas migrations: um nunca cancela o outro.
+  group: verificacoes-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (tipos, testes, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Trava de dados pessoais no código
+        run: node scripts/verificar-dados-pessoais.mjs
+
+      - name: Tipos (TypeScript)
+        run: |
+          npx tsc --noEmit -p tsconfig.app.json
+          npx tsc --noEmit -p tsconfig.node.json
+
+      - name: Testes
+        run: npx vitest run
+
+      - name: Build
+        run: npm run build
+        env:
+          # Valores fictícios: o build não acessa o banco.
+          VITE_SUPABASE_URL: https://exemplo.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_ficticia
+
+  banco:
+    name: Banco (estrutura da produção + migrations novas + permissões)
+    # Precisa dos secrets do repositório (não disponíveis em PR de fork).
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      LOCAL_DB: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.108.0
+
+      - name: Vincular ao projeto (somente leitura nesta etapa)
+        run: supabase link --project-ref pqvsdzvmbwbotkfggcxc -p "$DB_PASSWORD"
+
+      # As migrations antigas NÃO recriam o banco do zero (algumas tabelas, ex.
+      # deliveries, nasceram no painel). Por isso o teste parte da ESTRUTURA
+      # real da produção — sem nenhum dado — e aplica só as migrations novas.
+      - name: Copiar SÓ a estrutura da produção (sem dados) e o que já foi aplicado
+        run: |
+          supabase db dump --linked -p "$DB_PASSWORD" -f "$RUNNER_TEMP/estrutura.sql"
+          supabase migration list --linked -p "$DB_PASSWORD" > "$RUNNER_TEMP/lista.txt"
+          # versões que já estão na produção (coluna "Remote")
+          awk -F'|' 'NR>2 { gsub(/ /,"",$2); if ($2 ~ /^[0-9]+$/) print $2 }' "$RUNNER_TEMP/lista.txt" > "$RUNNER_TEMP/remotas.txt"
+          echo "Migrations já na produção: $(wc -l < "$RUNNER_TEMP/remotas.txt")"
+          test -s "$RUNNER_TEMP/estrutura.sql"
+          test -s "$RUNNER_TEMP/remotas.txt"
+
+      - name: Subir Supabase temporário (vazio)
+        run: |
+          mv supabase/migrations "$RUNNER_TEMP/migrations"
+          mkdir supabase/migrations
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,realtime,postgres-meta
+          rmdir supabase/migrations
+          mv "$RUNNER_TEMP/migrations" supabase/migrations
+
+      - name: Carregar a estrutura da produção
+        run: |
+          # Papéis (roles) que só existem na produção e recebem permissões na
+          # estrutura: criados aqui como fictícios, SEM login.
+          psql "$LOCAL_DB" -Atc "select rolname from pg_roles" | sort > "$RUNNER_TEMP/roles_locais.txt"
+          grep -E '^(GRANT|REVOKE|ALTER .* OWNER TO|ALTER DEFAULT PRIVILEGES)' "$RUNNER_TEMP/estrutura.sql"             | grep -oE '(TO|FROM) "?[A-Za-z_][A-Za-z0-9_]*"?;?$'             | awk '{print $NF}' | tr -d '";' | grep -viE '^(public|current_user|session_user)$' | sort -u > "$RUNNER_TEMP/roles_citados.txt"
+          for r in $(comm -13 "$RUNNER_TEMP/roles_locais.txt" "$RUNNER_TEMP/roles_citados.txt"); do
+            echo "Criando papel fictício: $r"
+            psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -qc "CREATE ROLE \"$r\" NOLOGIN"
+          done
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/estrutura.sql"
+
+      # O dump acima não inclui a área "storage" (armazenamento de arquivos):
+      # copia da produção SÓ a configuração dos buckets e as regras de acesso
+      # (nenhum arquivo), em modo somente leitura.
+      - name: Copiar configuração de armazenamento (buckets e regras, sem arquivos)
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGOPTIONS: -c default_transaction_read_only=on
+        run: |
+          PROD="$(cat supabase/.temp/pooler-url)"
+          psql "$PROD" -v ON_ERROR_STOP=1 -Atc "
+            select format('insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values (%L, %L, %L, %s, %L) on conflict (id) do nothing;',
+                          id, name, public, coalesce(file_size_limit::text, 'null'), allowed_mime_types)
+            from storage.buckets order by id;" > "$RUNNER_TEMP/buckets.sql"
+          psql "$PROD" -v ON_ERROR_STOP=1 -Atc "
+            select format('drop policy if exists %I on storage.objects; create policy %I on storage.objects as %s for %s to %s%s%s;',
+                          policyname, policyname, permissive, cmd, array_to_string(roles, ', '),
+                          coalesce(' using (' || qual || ')', ''), coalesce(' with check (' || with_check || ')', ''))
+            from pg_policies where schemaname = 'storage' and tablename = 'objects' order by policyname;" > "$RUNNER_TEMP/regras_storage.sql"
+          echo "Buckets: $(grep -c . "$RUNNER_TEMP/buckets.sql") | regras: $(grep -c . "$RUNNER_TEMP/regras_storage.sql")"
+          PGOPTIONS= psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/buckets.sql"
+          PGOPTIONS= psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/regras_storage.sql"
+
+      # A tabela "secretarias" é referência obrigatória (toda tabela aponta para
+      # ela). A estrutura vem sem dados: copia da produção SÓ a lista de
+      # secretarias (slug, cidade, nome — nenhum dado pessoal), somente leitura.
+      - name: Copiar a lista de secretarias (sem dados pessoais)
+        env:
+          PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          PGOPTIONS: -c default_transaction_read_only=on
+        run: |
+          PROD="$(cat supabase/.temp/pooler-url)"
+          if [ "$(psql "$PROD" -Atc "select to_regclass('public.secretarias') is not null")" = "t" ]; then
+            psql "$PROD" -v ON_ERROR_STOP=1 -Atc "
+              select format('insert into public.secretarias (id, slug, cidade, nome, padrao, ativa, created_at) values (%L, %L, %L, %L, %L, %L, %L) on conflict (id) do nothing;',
+                            id, slug, cidade, nome, padrao, ativa, created_at)
+              from public.secretarias order by created_at;" > "$RUNNER_TEMP/secretarias.sql"
+            echo "Secretarias: $(grep -c . "$RUNNER_TEMP/secretarias.sql")"
+            PGOPTIONS= psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/secretarias.sql"
+          else
+            echo "Tabela secretarias ainda não existe na produção (a migration cria)."
+          fi
+
+      - name: Aplicar SÓ as migrations que ainda não estão na produção
+        run: |
+          n=0
+          for f in $(ls supabase/migrations/*.sql | sort); do
+            v=$(basename "$f" | cut -d_ -f1)
+            if ! grep -qx "$v" "$RUNNER_TEMP/remotas.txt"; then
+              echo "Aplicando (nova): $(basename "$f")"
+              psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -f "$f"
+              n=$((n+1))
+            fi
+          done
+          echo "Migrations novas aplicadas: $n"
+
+      - name: Testes de permissões e regras do banco
+        run: supabase test db
+
+      # ─── Ponta a ponta: robô de navegador no app, contra o banco temporário ──
+      - name: Ponta a ponta — usuários e dados fictícios
+        env:
+          E2E_SENHA: SenhaFicticia-CI-2026
+        run: |
+          eval "$(supabase status -o env)"
+          echo "E2E_API_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "E2E_ANON_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          criar() {
+            curl -sf -X POST "$API_URL/auth/v1/admin/users"               -H "apikey: $SERVICE_ROLE_KEY" -H "Authorization: Bearer $SERVICE_ROLE_KEY"               -H "Content-Type: application/json"               -d "{\"email\":\"$1\",\"password\":\"$E2E_SENHA\",\"email_confirm\":true}"               | python3 -c "import sys,json; print(json.load(sys.stdin)['id'])"
+          }
+          ADMIN_ID=$(criar admin.e2e@teste.local)
+          OP_ID=$(criar operador.e2e@teste.local)
+          MOT_ID=$(criar motorista.e2e@teste.local)
+          psql "$LOCAL_DB" -v ON_ERROR_STOP=1 -q -v admin_id="$ADMIN_ID" -v op_id="$OP_ID" -v mot_id="$MOT_ID" -f e2e/dados-ficticios.sql
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Ponta a ponta — app apontando para o banco temporário
+        env:
+          E2E_SENHA: SenhaFicticia-CI-2026
+        run: |
+          npm ci
+          VITE_SUPABASE_URL="$E2E_API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$E2E_ANON_KEY" npm run build
+          nohup npx vite preview --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          # Playwright só aqui (não entra no package.json / deploy).
+          npm i --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:4173 >/dev/null && break; sleep 1; done
+          node e2e/fluxo-principal.mjs
+
+      - name: Ponta a ponta — conferir no banco
+        run: |
+          st=$(psql "$LOCAL_DB" -Atc "select status from public.services where id = 'e2e00000-0000-0000-0000-000000000004'")
+          echo "status do atendimento: $st"; test "$st" = "completed"
+          fila=$(psql "$LOCAL_DB" -Atc "select s.status || ' ' || exists(select 1 from public.operator_settlements o where o.operator_id = s.operator_id and o.settlement_id = s.settlement_id) || ' ' || (select count(*) from public.operator_settlements o where o.operator_id = s.operator_id) from public.services s where s.id = 'e2e00000-0000-0000-0000-000000000054'")
+          test "$fila" = "proximo true 2" || { echo "Atendimento não foi para a fila ou o lugar não entrou no cadastro: $fila"; exit 1; }
+          loc=$(psql "$LOCAL_DB" -Atc "select latitude::float || ',' || longitude::float from public.producers where id = 'e2e00000-0000-0000-0000-000000000003'")
+          echo "localização do produtor: $loc"; test "$loc" = "-10.61,-51.61"
+          pos=$(psql "$LOCAL_DB" -Atc "select count(*) from public.settlements where id = 'e2e00000-0000-0000-0000-000000000001' and latitude is not null and longitude is not null")
+          echo "assentamento posicionado pelo mapa: $pos"; test "$pos" = "1"
+          # Caso Rio Branco: início SEM coordenada (leitura imprecisa descartada);
+          # a nova leitura do FINALIZAR foi para o atendimento e para o produtor.
+          ini=$(psql "$LOCAL_DB" -Atc "select count(*) from public.service_photos where service_id = 'e2e00000-0000-0000-0000-000000000014' and event_type = 'start' and latitude is not null")
+          echo "leituras de início gravadas (deve ser 0): $ini"; test "$ini" = "0"
+          fs=$(psql "$LOCAL_DB" -Atc "select status || ' ' || latitude::float || ',' || longitude::float from public.services where id = 'e2e00000-0000-0000-0000-000000000014'")
+          echo "atendimento com GPS do finalizar: $fs"; test "$fs" = "completed -10.62,-51.62"
+          fp=$(psql "$LOCAL_DB" -Atc "select latitude::float || ',' || longitude::float from public.producers where id = 'e2e00000-0000-0000-0000-000000000013'")
+          echo "produtor recebeu o GPS do finalizar: $fp"; test "$fp" = "-10.62,-51.62"
+          acc=$(psql "$LOCAL_DB" -Atc "select count(*) from public.service_photos where service_id = 'e2e00000-0000-0000-0000-000000000014' and event_type = 'finish' and accuracy_m is not null")
+          echo "precisão registrada no finalizar: $acc"; test "$acc" = "1"
+          gta=$(psql "$LOCAL_DB" -Atc "select count(*) from public.sefaz_services where sefaz_producer_id = 'e2e00000-0000-0000-0000-000000000021' and service_type = 'Boleto GTA' and signed_list")
+          echo "SEFAZ Boleto GTA lançado e assinado: $gta"; test "$gta" = "1"
+          cmp=$(psql "$LOCAL_DB" -Atc "select count(*) from public.sefaz_comprovantes c join storage.objects o on o.bucket_id = 'sefaz-comprovantes' and o.name = c.file_path")
+          echo "SEFAZ comprovante no banco E no armazenamento: $cmp"; test "$cmp" = "1"
+          # Início do serviço gravado pelo app
+          ini2=$(psql "$LOCAL_DB" -Atc "select count(*) from public.services where id = 'e2e00000-0000-0000-0000-000000000004' and started_at is not null and started_at <= completed_at")
+          echo "início do serviço gravado: $ini2"; test "$ini2" = "1"
+          # Logística: 4 etapas com foto, entrega separada da finalização
+          lg=$(psql "$LOCAL_DB" -Atc "select status || ' ' || (started_at is not null) || ' ' || (loaded_at is not null) || ' ' || (delivered_at is not null) from public.services where id = 'e2e00000-0000-0000-0000-000000000034'")
+          echo "logística (status início carreg. entrega): $lg"; test "$lg" = "completed true true true"
+          ev=$(psql "$LOCAL_DB" -Atc "select string_agg(sp.event_type, ',' order by sp.event_type) from public.service_photos sp join storage.objects o on o.bucket_id = 'service-photos' and o.name = sp.storage_path where sp.service_id = 'e2e00000-0000-0000-0000-000000000034'")
+          echo "logística: etapas com foto no armazenamento: $ev"; test "$ev" = "delivery,finish,loading,start"
+          lp=$(psql "$LOCAL_DB" -Atc "select latitude::float || ',' || longitude::float from public.producers where id = 'e2e00000-0000-0000-0000-000000000033'")
+          echo "logística: produtor recebeu o GPS da ENTREGA: $lp"; test "$lp" = "-10.66,-51.66"
+          # Entregas: termo anexado (banco E armazenamento)
+          tm=$(psql "$LOCAL_DB" -Atc "select count(*) from public.delivery_documents d join storage.objects o on o.bucket_id = 'delivery-documents' and o.name = d.file_path where d.delivery_id = 'e2e00000-0000-0000-0000-000000000044'")
+          echo "termo de entrega no banco E no armazenamento: $tm"; test "$tm" = "1"
+          # Frotas: veículo cadastrado pela tela com dados técnicos (placa normalizada, hodômetro 15.000 = 15000)
+          vh=$(psql "$LOCAL_DB" -Atc "select placa || ' ' || hodometro_atual::float || ' ' || ano_modelo from public.machinery where name = 'Caminhonete E2E'")
+          echo "veículo cadastrado: $vh"; test "$vh" = "E2E1A23 15000 2021"
+          # Frota etapa 2: manutenção com hodômetro (15.200 = 15200), finalizada e com valor
+          mt=$(psql "$LOCAL_DB" -Atc "select mm.hour_meter::float || ' ' || (mm.ended_at is not null) || ' ' || mm.cost::float from public.machinery_maintenance mm join public.machinery m on m.id = mm.machinery_id where m.name = 'Caminhonete E2E'")
+          echo "manutenção da caminhonete: $mt"; test "$mt" = "15200 true 350"
+          # Logística: km digitado pelo escritório nas fotos do odômetro (partida e finalização)
+          km=$(psql "$LOCAL_DB" -Atc "select string_agg(event_type || '=' || odometer_km::float, ',' order by event_type) from public.service_photos where service_id = 'e2e00000-0000-0000-0000-000000000034' and odometer_km is not null")
+          echo "km nas fotos do odômetro: $km"; test "$km" = "finish=125512,start=125430"
+          # Viagem (etapa 3a): aprovada por quem agendou, com saída/chegada e km
+          vg=$(psql "$LOCAL_DB" -Atc "select v.status || ' ' || v.km_saida::float || ' ' || v.km_chegada::float || ' ' || (v.aprovado_por is not null) || ' ' || (v.saida_em is not null and v.chegada_em is not null) from public.viagens v where v.finalidade = 'Reunião E2E'")
+          echo "viagem: $vg"; test "$vg" = "concluida 15300 15450 true true"
+          tr=$(psql "$LOCAL_DB" -Atc "select string_agg(p.tipo || ':' || p.fonte, ',' order by p.registrado_em, p.created_at) || ' ' || bool_and(p.latitude <> 0) from public.viagem_pontos p join public.viagens v on v.id = p.viagem_id where v.finalidade = 'Reunião E2E'")
+          echo "trajeto: $tr"; test "$tr" = "saida:gps,parada:mapa,destino:gps,retorno:gps true"
+          # Celular do condutor (3b): etapas pelo aparelho, com foto na saída e no retorno, sem duplicar
+          cel=$(psql "$LOCAL_DB" -Atc "select v.status || ' ' || string_agg(p.tipo || ':' || (p.foto_path is not null) || ':' || p.pelo_condutor, ',' order by p.registrado_em, p.created_at) || ' ' || (select count(*) from storage.objects o where o.bucket_id = 'viagem-fotos' and o.name like v.id::text || '/%') from public.viagens v join public.viagem_pontos p on p.viagem_id = v.id where v.id = 'e2e00000-0000-0000-0000-000000000051' group by v.id, v.status")
+          echo "celular: $cel"; test "$cel" = "concluida saida:true:true,destino:false:true,retorno:true:true 2"
+
+      - name: Foto do operador sem sinal
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operador-sem-sinal
+          path: ${{ runner.temp }}/operador-sem-sinal.png
+          if-no-files-found: ignore
+          retention-days: 1
+
+      - name: Desligar
+        if: always()
+        run: supabase stop --no-backup

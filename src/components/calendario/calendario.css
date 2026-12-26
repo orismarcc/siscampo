@@ -1,0 +1,32 @@
+/* Calendário: a grade do mês, os tons de cada assunto e o dia de hoje. */
+.cal { --feito: 113 45% 38%; --execucao: 221 83% 53%; --marcado: 262 70% 58%; --novo: 215 20% 45%; }
+.cal [data-tipo='feito'] { --c: var(--feito); } .cal [data-tipo='execucao'] { --c: var(--execucao); }
+.cal [data-tipo='marcado'] { --c: var(--marcado); } .cal [data-tipo='novo'] { --c: var(--novo); }
+.cal-ponto { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 3px; background: hsl(var(--c)); }
+.cal-grade { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.cal-dia { position: relative; display: flex; min-height: 64px; flex-direction: column; justify-content: space-between; border: 1.5px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); padding: 5px 6px; text-align: left; }
+.cal-dia time { align-self: flex-start; font-size: 14px; line-height: 20px; }
+.cal-dia b { align-self: flex-end; font-size: 21px; line-height: 1; letter-spacing: -.02em; }
+.cal-dia .pontos { display: flex; height: 9px; gap: 3px; }
+.cal-dia[data-tom='1'] { background: hsl(var(--c) / .16); border-color: hsl(var(--c) / .28); }
+.cal-dia[data-tom='2'] { background: hsl(var(--c) / .42); border-color: hsl(var(--c) / .5); }
+.cal-dia[data-tom='3'] { background: hsl(var(--c)); border-color: hsl(var(--c)); color: #fff; }
+.cal-dia[data-tom='3'] .cal-ponto { box-shadow: 0 0 0 1.5px #fff; }
+.cal-dia[data-hoje] { border-color: #d99a00; }
+.cal-dia[data-hoje] time { border-radius: 6px; background: #ffd24a; padding: 0 7px; color: #251c00; font-weight: 700; }
+/* A luz de hoje: âmbar, um pouco mais grossa que a dos blocos, para achar o dia de longe. */
+.cal-dia .vivo-contorno { --arco: #f0a800; --ponta: #fff3c4; inset: -4px; padding: 4px; border-radius: 15px; opacity: 1; filter: drop-shadow(0 0 5px #f5a80c); }
+.cal-moldura { position: absolute; left: 0; top: 0; border: 3px solid hsl(var(--foreground)); border-radius: 15px; pointer-events: none; }
+.cal :is(button, a):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+@media (min-width: 640px) { .cal-grade { gap: 6px; } .cal-dia { min-height: 88px; padding: 8px 10px; } .cal-dia b { font-size: 28px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .cal-moldura { transition: transform .4s cubic-bezier(.3, 1.25, .5, 1), width .3s, height .3s, opacity .2s; }
+  .cal-dia { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background-color .35s, border-color .35s; }
+  .cal-dia:active { transform: scale(.95); transition-duration: .06s; }
+  .cal-mes { animation: cal-mes .4s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .cal-dia b { animation: cal-numero .35s cubic-bezier(.25, 1.4, .45, 1) backwards; animation-delay: calc(var(--i) * 9ms); }
+  @media (hover: hover) { .cal-dia:hover { transform: translateY(-3px); } }
+}
+@keyframes cal-mes { from { opacity: 0; transform: translateX(var(--de, 0)); } }
+@keyframes cal-numero { from { opacity: 0; transform: scale(.4); } }

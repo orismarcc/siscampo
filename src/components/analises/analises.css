@@ -1,0 +1,93 @@
+/* Análises: colunas, listas com barra, quadro por mês e a janela de detalhes.
+   Verdes da paleta: o principal nas placas e botões, o do menu (113 45% 38%) nas barras. */
+.an { --an-forte: hsl(113 45% 38%); --an-claro: hsl(113 32% 76%); --an-suave: hsl(113 30% 95%); --an-trilho: hsl(var(--muted)); --an-escuro: hsl(113 50% 27%); --an-antes: hsl(113 22% 84%); --an-antes-borda: hsl(113 18% 64%); }
+.an-cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 12px; }
+.an-cols > * + * { border-left: 1px solid hsl(var(--border)); }
+.an-cols > * { display: flex; flex-direction: column; justify-content: flex-end; height: calc(var(--alt) + 78px); padding: 6px 0 0; text-align: center; transition: background .2s; font-size: 13px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+/* Duas colunas por mês: a do ano anterior, clara e atrás; a do ano escolhido, forte e na frente. */
+.an-cols .p { display: flex; align-items: flex-end; justify-content: center; padding: 0 clamp(2px, 10%, 14px); }
+.an-cols .b { display: block; flex: 0 1 100%; border-radius: 6px 6px 0 0; background: var(--an-forte); }
+.an-cols .a { display: block; flex: 0 0 52%; border: 1px solid var(--an-antes-borda); border-bottom: 0; border-radius: 6px 6px 0 0; background: var(--an-antes); }
+.an-cols .a[data-zero='true'] { border-color: transparent; }
+.an-cols .a + .b { position: relative; flex: 0 0 62%; margin-left: -14%; box-shadow: -2px 0 0 hsl(var(--card)); }
+.an-cols .a + .b[data-zero='true'] { box-shadow: none; }
+@media (max-width: 699px) { .an-cols :is(.a, .b) { border-radius: 4px 4px 0 0; } .an-cols .a + .b { flex-basis: 58%; margin-left: -10%; box-shadow: -1.5px 0 0 hsl(var(--card)); } }
+/* No computador o número fica em cima da coluna do ano escolhido. */
+@media (min-width: 700px) { .an-cols > *:has(.a) > .v { padding-left: 30%; } }
+.an-cols .maior { font-weight: 700; }
+.an-cols .maior .b { background: var(--an-escuro); }
+.an-cols .mes { border-top: 1.5px solid hsl(var(--border)); background: var(--an-suave); padding: 3px 0; }
+.an-cols .antes { border-top: 1px solid hsl(var(--border)); padding: 3px 0; color: hsl(var(--foreground) / .72); font-weight: 400; }
+.an-legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 8px; font-size: 14px; color: hsl(var(--foreground) / .72); }
+.an-legenda span { display: inline-flex; align-items: center; gap: 7px; }
+.an-legenda i { width: 14px; height: 16px; flex: none; border-radius: 4px 4px 0 0; background: var(--an-forte); }
+.an-legenda i.a { border: 1px solid var(--an-antes-borda); background: var(--an-antes); }
+.an-legenda i.barra { background: var(--an-antes-borda); }
+
+.an-lista { display: grid; margin: -8px -8px 0; }
+.an-lista li + li { border-top: 1px solid hsl(var(--border)); }
+.an-lista button { display: grid; width: 100%; min-height: 54px; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; border-radius: 10px; padding: 8px; text-align: left; }
+.an-lista .trilho { grid-column: 1 / -1; overflow: hidden; border-radius: 0 6px 6px 0; background: var(--an-trilho); }
+.an-lista .b { display: block; height: 14px; border-radius: 0 6px 6px 0; background: var(--an-forte); }
+/* A barra do ano anterior: fina e clara, logo embaixo. */
+.an-lista .a { display: block; height: 7px; margin-top: 2px; border-radius: 0 4px 4px 0; background: var(--an-antes-borda); }
+@media (min-width: 700px) {
+  .an-larga button { grid-template-columns: 210px minmax(0, 1fr) 170px; }
+  .an-larga .trilho { grid-column: 2; grid-row: 1; }
+  .an-larga .b { height: 18px; }
+  .an-larga .valor { text-align: right; }
+}
+
+.an-quadro { display: grid; grid-template-columns: minmax(96px, 200px) repeat(12, minmax(0, 1fr)) 48px; gap: 3px; }
+.an-quadro > * { display: grid; min-height: 44px; place-items: center; border-radius: 5px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; }
+.an-quadro .lugar { justify-items: start; text-align: left; font-size: 15px; font-weight: 600; line-height: 1.15; }
+.an-quadro .topo { min-height: 36px; background: var(--an-suave); font-size: 13px; font-weight: 600; }
+.an-pessoa { position: relative; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: var(--an-trilho); }
+.an-pessoa i { display: block; height: 100%; border-radius: 3px; background: var(--an-forte); }
+.an-quadro .cel { background: var(--k); color: var(--t); }
+.an-quadro .vazio { border: 1.5px dashed hsl(var(--border)); }
+.an-t0 { --k: hsl(113 35% 88%); --t: #14210f; } .an-t1 { --k: hsl(113 33% 74%); --t: #14210f; } .an-t2 { --k: hsl(113 34% 60%); --t: #0d170a; }
+.an-t3 { --k: hsl(113 45% 34%); --t: #fff; } .an-t4 { --k: hsl(113 42% 20%); --t: #fff; }
+.an-tons i { width: 26px; height: 14px; border-radius: 3px; background: var(--k); }
+@media (max-width: 640px) {
+  .an-quadro { gap: 2px; grid-template-columns: 80px repeat(12, minmax(0, 1fr)) 30px; }
+  .an-quadro > * { font-size: 12px; } .an-quadro .lugar { font-size: 13px; overflow-wrap: anywhere; }
+  .an-quadro .grande { font-size: 0; }
+}
+@media (hover: hover) {
+  .an-cols button:enabled:hover { background: var(--an-suave); }
+  .an-cols button:enabled:hover .b { background: var(--an-escuro); }
+  .an-lista button:hover, .an-tabela button:hover { background: var(--an-suave); }
+  .an-quadro .lugar:hover, .an-quadro .topo:hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.an :is(button, a):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+
+/* Barra com os filtros ligados: abre e fecha sem empurrar de uma vez. */
+.an-ligados { display: grid; grid-template-rows: 0fr; }
+.an-ligados[data-on='true'] { grid-template-rows: 1fr; }
+.an-ligados > div { min-height: 0; overflow: hidden; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .an-cols :is(.a, .b) { transition: height .65s cubic-bezier(.25, 1.15, .45, 1), background .2s; }
+  .an-cols .a { transition-delay: calc(var(--i) * 25ms), 0s; }
+  .an-cols .b { transition-delay: calc(var(--i) * 25ms + 140ms), 0s; }
+  .an-seta { animation: an-seta .6s cubic-bezier(.3, 1.4, .5, 1) .3s backwards; }
+  .an-pessoa i { transition: width .65s cubic-bezier(.2, .8, .2, 1); }
+  .an-lista :is(.a, .b) { transition: width .65s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(min(var(--i), 10) * 25ms); }
+  .an-ligados { transition: grid-template-rows .3s; }
+  .an-quadro .cel, .an-quadro .vazio { animation: an-salta .35s cubic-bezier(.25, 1.3, .45, 1) backwards; animation-delay: calc(var(--i) * 28ms); }
+  .an-quadro .cel { transition: background .4s, transform .15s; }
+  .an-placa, .an-aperta { transition: transform .15s; }
+  .an-placa:has(button:active), .an-aperta:active { transform: scale(.975); }
+  .an-surge { animation: vivo-sobe .35s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .an-fundo[data-state='open'] { animation: an-aparece .2s; } .an-fundo[data-state='closed'] { animation: an-some .2s forwards; }
+  .an-janela[data-state='closed'] { animation: an-sai .18s ease-in forwards; }
+  @media (hover: hover) { .an-quadro .cel:hover { transform: scale(1.12); } }
+}
+@keyframes an-salta { from { opacity: 0; transform: scale(.5); } }
+@keyframes an-seta { from { opacity: 0; transform: translate(-12px, 10px); } }
+@keyframes an-aparece { from { opacity: 0; } }
+@keyframes an-some { to { opacity: 0; } }
+@keyframes an-sai { to { opacity: 0; transform: translateY(40px) scale(.97); } }
+/* As três placas começam na mesma altura, mesmo quando uma tem menos linhas. */
+.an-placa .placa > div { justify-content: flex-start; }

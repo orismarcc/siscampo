@@ -1,0 +1,268 @@
+/** Textos do botão "Ajuda?". Uma página nova precisa entrar aqui: ajuda.test.ts acusa a que faltar. */
+export interface Tarefa { como: string; passos: string[]; }
+export interface AjudaDaPagina { nome: string; paraQue: string; tarefas: Tarefa[]; dica?: string }
+
+const AJUDA: Record<string, AjudaDaPagina> = {
+  '/dashboard': {
+    nome: 'Painel', paraQue: 'Mostra como está o trabalho agora: o que foi finalizado, o que pede atenção e quem está no campo.',
+    tarefas: [
+      { como: 'Ver os finalizados de um mês', passos: ['Toque na barra do mês no gráfico.', 'O número grande muda para o mês escolhido.', 'Toque em "Ver os finalizados" para abrir a lista.'] },
+      { como: 'Saber quem está trabalhando', passos: ['Olhe em "No campo agora". O nome aparece quando o operador toca em Iniciar no celular.', 'Em "Próximos" fica a fila de cada operador. Arraste para mudar a ordem.'] },
+      { como: 'Resolver um lugar sem operador', passos: ['Em "Onde esperam a máquina", toque em "Ninguém atende".', 'Escolha o operador e confirme.'] },
+    ],
+    dica: '"O que pede atenção" só aparece quando existe algo para resolver.',
+  },
+  '/services': {
+    nome: 'Atendimentos', paraQue: 'Reúne todos os pedidos dos produtores, começando por quem espera há mais tempo.',
+    tarefas: [
+      { como: 'Cadastrar um atendimento', passos: ['Toque em "Novo atendimento".', 'Escolha o produtor e o serviço.', 'Confira os dados e salve.'] },
+      { como: 'Colocar na fila de um operador', passos: ['Toque no atendimento.', 'Escolha o operador. Quem costuma atender aquele lugar aparece primeiro.', 'Toque em "Pôr na fila de…".'] },
+      { como: 'Registrar o pagamento', passos: ['Abra o atendimento e toque em "Registrar pagamento".', 'Escolha "Por DAM" ou "Direto no posto".', 'Anexe o comprovante, confira valor e data e salve. No posto, dá para salvar sem comprovante.', 'Se quem registrou foi o Coordenador, o pagamento espera a confirmação da direção.'] },
+      { como: 'Definir quem atende um assentamento', passos: ['Toque em "…" e depois em "Operador do assentamento".', 'Escolha o assentamento e o operador.', 'Confirme. Isso vale para os próximos pedidos daquele lugar.'] },
+      { como: 'Cancelar um atendimento', passos: ['Abra o atendimento e toque em "Cancelar".', 'Escreva o motivo.', 'Se a DAM já estava paga, faça também o ofício de restituição.'] },
+    ],
+    dica: 'Não achou alguém? A busca procura na aba aberta. Veja também em "Finalizados" e "Cancelados".',
+  },
+  '/dam': {
+    nome: 'DAMs', paraQue: 'Mostra quanto entrou em DAMs, quem pagou, quem ainda deve e o que precisa ser devolvido.',
+    tarefas: [
+      { como: 'Registrar um pagamento', passos: ['Toque em "Registrar pagamento" e procure o produtor.', 'Escolha "Por DAM" ou "Direto no posto".', 'Anexe o comprovante, confira valor e data e salve. No posto, dá para salvar sem comprovante.'] },
+      { como: 'Descobrir se alguém pagou', passos: ['Digite o nome ou o CPF na busca. Ela procura em todos os meses.', 'Se não aparecer, abra "A receber".'] },
+      { como: 'Devolver o dinheiro de um cancelado', passos: ['Abra "A devolver".', 'Toque em "Fazer o ofício" e preencha os dados do banco do produtor.', 'Depois que a Finanças devolver, toque em "Já foi devolvido".'] },
+      { como: 'Confirmar o que o Coordenador informou', passos: ['Abra "Para confirmar" e toque em "Conferir".', 'Veja o comprovante, o valor e a data.', 'Toque em "Confirmar pagamento", ou em "Não foi pago" para devolver.'] },
+      { como: 'Baixar o extrato', passos: ['Escolha o mês no gráfico.', 'Toque em "Extrato" e escolha o mês ou o ano todo.'] },
+    ],
+    dica: 'O que foi pago direto no posto fica separado e nunca entra nas somas das DAMs.',
+  },
+  '/analytics': {
+    nome: 'Análises', paraQue: 'Mostra o que foi feito no ano: serviços, horas, hectares, diesel, entregas e calcário, sempre ao lado do ano anterior.',
+    tarefas: [
+      { como: 'Ver os detalhes de um número', passos: ['Toque em uma placa, um mês, um assentamento, uma pessoa ou um quadradinho.', 'Abre uma janela com os totais e as listas.', 'Para ver um por um, toque em "Ver os atendimentos" ou "Ver as entregas".'] },
+      { como: 'Trocar o que o gráfico mostra', passos: ['Em "Mostrar", escolha serviços, horas, hectares ou diesel.', 'Em "Dividir", escolha por mês ou por serviço.'] },
+      { como: 'Olhar só um lugar, um serviço ou uma pessoa', passos: ['Toque no item e depois em "Filtrar a página por isto".', 'Os filtros ligados aparecem no topo. Toque em um deles para tirar.'] },
+      { como: 'Levar para uma reunião', passos: ['Deixe na tela o ano e os filtros que você quer.', 'Toque em "Relatório" e escolha o modelo.', 'O PDF sai com o que está escolhido na tela.'] },
+    ],
+    dica: 'No ano que ainda corre, a comparação com o ano anterior vai até a mesma data de hoje. Assim ela fica justa.',
+  },
+  '/deliveries': {
+    nome: 'Entregas', paraQue: 'Controla o que é entregue aos produtores, como mudas, alevinos e calcário, e o estoque de cada lote.',
+    tarefas: [
+      { como: 'Registrar uma entrega', passos: ['Toque em "Nova Entrega" e escolha o produtor.', 'Escolha o tipo, o lote e a quantidade.', 'Marque "Finalizar entrega agora" se o produtor já recebeu.'] },
+      { como: 'Marcar como entregue', passos: ['Em "Pendentes", ache a entrega.', 'Toque em "Marcar como realizada" e confirme a data.'] },
+      { como: 'Cadastrar um lote', passos: ['Abra a aba "Lotes" e toque em "Novo Lote".', 'Informe nome, quantidade e unidade.', 'O estoque baixa sozinho a cada entrega.'] },
+      { como: 'Fazer o termo de entrega', passos: ['Na entrega, toque em "Gerar termo".', 'Imprima e colha a assinatura.', 'Na mesma entrega, toque em "Sem termo de entrega" e anexe o papel assinado.'] },
+    ],
+    dica: 'Na barra do lote, verde é o que já foi entregue e amarelo é o que está reservado.',
+  },
+  '/producers': {
+    nome: 'Produtores', paraQue: 'É o cadastro dos produtores, com contato, propriedade e todo o histórico de cada um.',
+    tarefas: [
+      { como: 'Cadastrar um produtor', passos: ['Procure antes pelo nome ou CPF, para não repetir.', 'Toque em "Novo".', 'Preencha nome, CPF, telefone e assentamento e salve.'] },
+      { como: 'Ver o histórico', passos: ['Toque no nome do produtor.', 'Aparecem os atendimentos, as entregas e a situação das DAMs.'] },
+      { como: 'Juntar dois cadastros da mesma pessoa', passos: ['Abra o cadastro repetido.', 'Toque em "Unificar com outro cadastro".', 'Escolha o cadastro certo e confira com calma antes de confirmar.'] },
+      { como: 'Ver no mapa', passos: ['Toque na aba "Mapa".', 'Só aparece quem tem a localização cadastrada.'] },
+    ],
+  },
+  '/operators': {
+    nome: 'Colaboradores', paraQue: 'Reúne quem usa o sistema, os responsáveis técnicos e quem indica atendimentos.',
+    tarefas: [
+      { como: 'Achar uma pessoa', passos: ['Escolha o grupo no alto ou escreva o nome.', 'Toque na pessoa para abrir a ficha.', 'Na ficha estão os números, os dados e os botões.'] },
+      { como: 'Cadastrar alguém', passos: ['Toque em "Cadastrar" e escolha o que a pessoa é.', 'Preencha os dados e salve.'] },
+      { como: 'Tirar alguém que saiu', passos: ['Abra a ficha e toque em "Desativar". O histórico fica guardado.', 'Se aparecer "Desativados com serviço", toque nesse quadro.', 'Abra os atendimentos da pessoa e escolha outro operador.'] },
+      { como: 'Ver as indicações', passos: ['Toque em "Indicações". Cada cartão mostra quantos pedidos a pessoa indicou.', 'Toque nos quadros do alto para ver só as finalizadas, as que esperam e as outras.', 'Para o papel, use "Relatório" no alto (todos) ou na ficha (uma pessoa).'] },
+      { como: 'Anotar quem indicou', passos: ['Ao cadastrar ou editar um atendimento, escolha o nome em "Indicado por".', 'Se ninguém indicou, deixe como está.'] },
+      { como: 'Dizer quem atende cada assentamento', passos: ['Isso é feito em Atendimentos.', 'Lá, toque em "…" e em "Operador do assentamento".'] },
+    ],
+    dica: 'Só Secretário, Diretor de Campo ou Supervisor podem mudar a função de alguém.',
+  },
+  '/demand-types': {
+    nome: 'Serviços', paraQue: 'É a lista dos serviços que a secretaria oferece, separados por área.',
+    tarefas: [
+      { como: 'Criar um serviço', passos: ['Toque em "Novo Serviço".', 'Escreva o nome e escolha a área.', 'Salve. Ele já aparece ao cadastrar um atendimento.'] },
+      { como: 'Corrigir um serviço', passos: ['Ache o serviço na lista ou na busca.', 'Abra, mude o que precisa e salve.'] },
+    ],
+    dica: 'A área escolhida muda onde o serviço é contado em Análises.',
+  },
+  '/settlements': {
+    nome: 'Assentamentos', paraQue: 'É o cadastro dos assentamentos e das glebas, com os produtores e serviços de cada lugar.',
+    tarefas: [
+      { como: 'Cadastrar um assentamento', passos: ['Procure antes, para não repetir.', 'Toque em "Novo", preencha e salve.'] },
+      { como: 'Ver os produtores de um lugar', passos: ['Ache o assentamento.', 'Toque no número de produtores para abrir a lista.'] },
+    ],
+  },
+  '/associacoes': {
+    nome: 'Associações', paraQue: 'Acompanha a documentação, as máquinas cedidas e os atendimentos das associações rurais.',
+    tarefas: [
+      { como: 'Cadastrar uma associação', passos: ['Toque em "Nova associação".', 'Só o nome é obrigatório. O resto pode ser completado depois.'] },
+      { como: 'Ver o que está vencendo', passos: ['Abra a aba "Painel".', 'Toque no aviso para abrir a associação.'] },
+      { como: 'Mudar os documentos exigidos', passos: ['Abra a aba "Checklist padrão".', 'A mudança vale para todas as associações.'] },
+    ],
+  },
+  '/associacoes/:id': {
+    nome: 'Associação', paraQue: 'Tudo de uma associação: documentos, máquinas cedidas, atendimentos e dados da diretoria.',
+    tarefas: [
+      { como: 'Anexar um documento', passos: ['Na regularização, ache o documento na lista.', 'Anexe o arquivo e informe a validade, se houver.'] },
+      { como: 'Quando um documento não é exigido', passos: ['Marque que ele não se aplica a esta associação.', 'Escreva o motivo.'] },
+      { como: 'Registrar a devolução de uma máquina', passos: ['Abra a parte de maquinário.', 'Na cessão, registre a devolução e confirme a data.'] },
+    ],
+    dica: 'Se a associação parou de funcionar, mude a situação para Inativa em vez de excluir.',
+  },
+  '/frota': {
+    nome: 'Veículos e máquinas', paraQue: 'É a ficha de cada veículo e máquina: documentos, abastecimentos e o que já aconteceu com ele.',
+    tarefas: [
+      { como: 'Lançar um abastecimento', passos: ['Toque no veículo ou na máquina.', 'Toque em "Abastecer".', 'Informe os litros e o preço do litro. Se tiver, anexe a nota.', 'Salve.'] },
+      { como: 'Conferir documentos', passos: ['Abra a ficha do veículo.', 'Em "Documentos", veja as validades. O sistema avisa antes de vencer.'] },
+      { como: 'Achar um item', passos: ['Escolha entre "Maquinários" e "Veículos".', 'Use o filtro de situação para ver, por exemplo, só o que está em manutenção.'] },
+    ],
+  },
+  '/frota?aba=viagens': {
+    nome: 'Viagens', paraQue: 'Controla quem saiu com cada veículo, para onde foi e quando volta.',
+    tarefas: [
+      { como: 'Marcar uma viagem', passos: ['Toque em "Nova viagem".', 'Informe veículo, condutor, finalidade, saída e retorno previstos.', 'Salve como pedido, ou já aprovada.'] },
+      { como: 'Aprovar um pedido', passos: ['Ache o pedido que espera aprovação.', 'Toque em "Aprovar", ou em "Recusar" e escreva o motivo.'] },
+      { como: 'Registrar saída e retorno', passos: ['O condutor faz isso pelo celular, em "Minhas viagens".', 'Se precisar, registre aqui mesmo na viagem.'] },
+    ],
+    dica: 'Veículo em manutenção pode ser agendado, mas só sai depois que ela for finalizada.',
+  },
+  '/frota?aba=manutencoes': {
+    nome: 'Manutenções', paraQue: 'Registra os reparos da frota, o tempo parado e quanto foi gasto.',
+    tarefas: [
+      { como: 'Registrar uma manutenção', passos: ['Toque em "Nova manutenção".', 'Escolha o veículo, descreva o problema e informe quando começou.', 'Se ainda não acabou, deixe o término vazio.'] },
+      { como: 'Finalizar', passos: ['Ache a manutenção em aberto.', 'Toque em "Finalizar", confira o término e informe o valor gasto.'] },
+      { como: 'Ver gastos e tempo parado', passos: ['Abra a parte "Painel" desta tela.', 'Escolha o ano ou o veículo.'] },
+    ],
+  },
+  '/frota?aba=multas': {
+    nome: 'Multas', paraQue: 'Guarda as multas da frota, quem dirigia e o prazo para recorrer.',
+    tarefas: [
+      { como: 'Registrar uma multa', passos: ['Toque em "Nova multa" e escolha o veículo.', 'Preencha data, horário, local e auto de infração.', 'Informe o limite para recurso e anexe o documento.'] },
+      { como: 'Descobrir quem dirigia', passos: ['Confira a data e o horário da multa.', 'Vincule a viagem daquele momento.'] },
+    ],
+  },
+  '/frota?aba=condutores': {
+    nome: 'Condutores', paraQue: 'É o cadastro de quem pode dirigir, com os dados e a validade da CNH.',
+    tarefas: [
+      { como: 'Cadastrar um condutor', passos: ['Toque em "Novo condutor".', 'Se a pessoa já usa o sistema, escolha o nome dela.', 'Preencha a CNH, a categoria e a validade.'] },
+      { como: 'Alguém não dirige mais', passos: ['Abra o cadastro.', 'Desligue "Condutor ativo". O histórico continua guardado.'] },
+    ],
+  },
+  '/frota?aba=termos': {
+    nome: 'Termos', paraQue: 'Guarda os termos de responsabilidade de quem fica com um veículo.',
+    tarefas: [
+      { como: 'Fazer um termo', passos: ['Toque em "Novo termo".', 'Escolha o veículo, o condutor e o período.', 'Baixe, colha as assinaturas e anexe o documento assinado.'] },
+    ],
+    dica: 'Ao mudar um termo, as viagens ligadas a ele mudam junto.',
+  },
+  '/minhas-viagens': {
+    nome: 'Minhas viagens', paraQue: 'Aqui você registra as suas viagens com os veículos da prefeitura.',
+    tarefas: [
+      { como: 'Sair com o veículo', passos: ['Ache a viagem aprovada.', 'Toque em "Registrar saída" e tire a foto do painel, com o km aparecendo.'] },
+      { como: 'Durante a viagem', passos: ['Toque em "Parada" se precisar parar.', 'Ao chegar, toque em "Cheguei ao destino".'] },
+      { como: 'Voltar', passos: ['Toque em "Registrar retorno".', 'Tire outra foto do painel, com o km aparecendo.'] },
+    ],
+    dica: 'Sem sinal, pode registrar do mesmo jeito. O celular guarda e envia quando a internet voltar.',
+  },
+  '/patrimony': {
+    nome: 'Patrimônio', paraQue: 'É a lista dos bens da secretaria, com número, valor, estado e onde estão.',
+    tarefas: [
+      { como: 'Cadastrar um bem', passos: ['Toque em "Novo Bem".', 'Informe nome, número do patrimônio, categoria e estado e salve.'] },
+      { como: 'Registrar que um bem mudou de lugar', passos: ['Ache o bem na lista.', 'Toque em "Registrar movimentação" e preencha.'] },
+      { como: 'Achar um bem', passos: ['Busque pelo nome ou pelo número municipal ou estadual.', 'Use os filtros de condição e de aquisição.'] },
+    ],
+  },
+  '/sefaz': {
+    nome: 'SEFAZ', paraQue: 'Registra os atendimentos fiscais: notas, boletos de GTA e declarações.',
+    tarefas: [
+      { como: 'Registrar um atendimento', passos: ['Ache o produtor ou toque em "Novo Produtor".', 'Toque em "Adicionar Atendimento".', 'Escolha o tipo e a data e salve.'] },
+      { como: 'Anexar o comprovante do mês', passos: ['Abra a aba "Atendimentos".', 'Ache o mês e anexe o PDF.'] },
+      { como: 'Ver os totais', passos: ['Abra a aba "Análises".', 'Escolha o mês de referência e compare os últimos 6 meses.'] },
+    ],
+  },
+  '/calendar': {
+    nome: 'Calendário', paraQue: 'Mostra em cada dia o que foi feito, o que está marcado e os pedidos que chegaram.',
+    tarefas: [
+      { como: 'Ver um dia', passos: ['Toque no dia. O dia de hoje tem uma luz em volta.', 'A lista do dia aparece ao lado. No celular, logo abaixo.', 'Toque em um atendimento para ver os detalhes ou abrir a ficha.'] },
+      { como: 'Trocar o número dos dias', passos: ['Toque em "Feitos", "Em execução", "Marcados" ou "Pedidos novos".', 'Cada dia passa a mostrar a quantidade do que você escolheu.'] },
+      { como: 'Marcar um atendimento', passos: ['Toque no dia de hoje ou em um dia que ainda vai chegar.', 'Toque em "Marcar um atendimento neste dia".', 'Escolha o produtor e confirme.'] },
+      { como: 'Mudar ou tirar uma data', passos: ['Toque no atendimento marcado.', 'Escolha o novo dia ou toque em "Tirar a data".'] },
+    ],
+    dica: 'No Painel, os próximos com data marcada aparecem primeiro. No celular do operador a ordem não muda.',
+  },
+  '/audit': {
+    nome: 'Auditoria', paraQue: 'Mostra quem criou, mudou ou excluiu cada registro, e quando.',
+    tarefas: [
+      { como: 'Descobrir quem mudou algo', passos: ['Escolha o módulo, como Atendimentos ou Produtores.', 'Escolha a ação: criação, alteração ou exclusão.', 'Cada registro já mostra como era e como ficou.'] },
+    ],
+    dica: 'Aqui é só consulta. Nada pode ser mudado por esta tela.',
+  },
+  '/settings': {
+    nome: 'Configurações', paraQue: 'São os seus dados, a sua senha e a instalação do aplicativo no celular.',
+    tarefas: [
+      { como: 'Trocar a senha', passos: ['Em "Alterar Senha", escreva a nova senha duas vezes.', 'Salve. Use pelo menos 6 caracteres e não repasse a ninguém.'] },
+      { como: 'Colocar o Siscampo na tela do celular', passos: ['Toque em "Adicionar à tela inicial".', 'Se o botão não aparecer, abra o menu do navegador e escolha essa mesma opção.'] },
+    ],
+    dica: 'O e-mail e a função só podem ser mudados pela equipe interna.',
+  },
+  '/field-services': {
+    nome: 'Atendimentos por operador', paraQue: 'Mostra a fila de cada operador para você acompanhar o campo.',
+    tarefas: [
+      { como: 'Ver a fila de alguém', passos: ['Busque o operador e toque no nome.', 'Aparecem os serviços pagos e os marcados como próximos.'] },
+      { como: 'Chegar até o lugar', passos: ['No atendimento, toque em "Ver no mapa".'] },
+    ],
+  },
+  '/import': {
+    nome: 'Importar planilha', paraQue: 'Cadastra vários atendimentos de uma vez a partir do Excel.',
+    tarefas: [
+      { como: 'Importar', passos: ['Toque em "Baixar modelo .xlsx" e preencha sem mudar as colunas.', 'Envie o arquivo.', 'Confira quantas linhas estão prontas, com erro ou repetidas.', 'Só então confirme a importação.'] },
+      { como: 'Corrigir erros', passos: ['Baixe o relatório de validação.', 'Arrume as linhas no Excel e envie de novo.'] },
+    ],
+  },
+  '/operator': {
+    nome: 'Meus Atendimentos', paraQue: 'Aqui ficam os serviços que você vai fazer.',
+    tarefas: [
+      { como: 'Começar um serviço', passos: ['Ache o produtor na lista.', 'Ao chegar no local, toque em "Iniciar".'] },
+      { como: 'Terminar um serviço', passos: ['Toque em "Finalizar".', 'Preencha o que o aplicativo pedir e confirme.'] },
+      { como: 'Levar calcário ou carga', passos: ['No carregamento, toque em "Carregamento" e tire a foto.', 'Na propriedade, toque em "Entrega" e tire a foto.', 'Depois toque em "Finalizar".'] },
+      { como: 'Trabalhar sem internet', passos: ['Use o aplicativo do mesmo jeito.', 'O celular guarda tudo e envia quando o sinal voltar.', 'Não saia da conta enquanto aparecer "aguardando sincronização".'] },
+    ],
+    dica: 'Antes de ir para um lugar sem sinal, abra o aplicativo com internet para carregar a lista.',
+  },
+  '/login': {
+    nome: 'Entrar no Siscampo', paraQue: 'Use o e-mail e a senha que a secretaria cadastrou para você.',
+    tarefas: [
+      { como: 'Não consigo entrar', passos: ['Confira se o e-mail está certo e se a tecla de maiúsculas está desligada.', 'Veja se há internet. O primeiro acesso precisa dela.', 'Se não der certo, peça uma nova senha à equipe interna.'] },
+      { como: 'Ainda não tenho cadastro', passos: ['Peça o cadastro à equipe interna da secretaria.'] },
+    ],
+    dica: 'Quer só ver os números públicos? Toque em "Painel de transparência".',
+  },
+  '/transparencia': {
+    nome: 'Portal da Transparência', paraQue: 'Qualquer pessoa pode ver aqui o que a Secretaria de Agricultura fez pelos produtores.',
+    tarefas: [
+      { como: 'Ver os números de um ano', passos: ['Escolha o ano no alto da página.', 'Toque em um número para ver os detalhes.'] },
+      { como: 'Ver um mês ou um lugar', passos: ['Toque na barra do mês, no serviço ou no assentamento.', 'Os detalhes aparecem logo abaixo.'] },
+    ],
+  },
+  '/conecta-confresa': { nome: 'Conecta Confresa', paraQue: 'É a vitrine da agricultura familiar do município.', tarefas: [] },
+  '/oficios': { nome: 'Ofícios', paraQue: 'Reúne os ofícios da secretaria, numerados em sequência.', tarefas: [] },
+};
+
+/** A ajuda da página aberta. Na Frota, cada aba tem a sua. */
+export function ajudaDaPagina(caminho: string, busca = '', assistente = false): AjudaDaPagina | null {
+  if (caminho === '/frota') {
+    const aba = new URLSearchParams(busca).get('aba');
+    return (!assistente && aba && AJUDA[`/frota?aba=${aba}`]) || AJUDA['/frota'];
+  }
+  if (AJUDA[caminho]) return AJUDA[caminho];
+  const dentro = Object.keys(AJUDA).find((k) => k.endsWith('/:id') && caminho.startsWith(k.slice(0, -3)));
+  if (dentro) return AJUDA[dentro];
+  return AJUDA[`/${caminho.split('/')[1]}`] ?? null;
+}
+
+/** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
+const ANTIGAS: Record<string, [string, string]> = {
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'],
+};
+export function usandoTelaAntiga(caminho: string): boolean {
+  const [chave, valor] = ANTIGAS[caminho] ?? [];
+  try { return !!chave && localStorage.getItem(chave) === valor; } catch { return false; }
+}

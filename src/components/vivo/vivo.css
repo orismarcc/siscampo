@@ -1,0 +1,93 @@
+/* Movimento das telas: placa de estrada, números que giram e barras.
+   Quem desligou as animações no aparelho vê tudo parado. */
+/* A placa de estrada: --c é a chapa, --o o que vai escrito nela. */
+.placa { color: var(--o); }
+.placa-verde { --c: #1f5a2b; --o: #fff; --luz: #fff1c2; }
+/* Verde principal do sistema (o mesmo dos botões): finalizados e análises. */
+.placa-folha { --c: hsl(var(--primary)); --o: #fff; --luz: #ffe08a; }
+.placa-terra { --c: #74401f; --o: #fff; --luz: #ffd88a; }
+.placa-face { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.placa-face path { fill: none; stroke: var(--o); stroke-width: 2.5; }
+.placa-face .chapa { fill: var(--c); stroke: none; }
+.placa-face .luz { stroke: var(--luz); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 11 89; }
+.placa-numero { position: relative; display: inline-block; flex: none; border-radius: 7px; background: #fff; padding: 7px 12px; color: #17202a; font-weight: 800; line-height: 1; letter-spacing: -.03em; white-space: nowrap; perspective: 500px; }
+.lamina { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; }
+.lamina > span { position: absolute; inset: 0; overflow: hidden; background: #fff; backface-visibility: hidden; }
+.lamina > span + span { transform: rotateY(180deg); }
+.lamina > span > span { position: absolute; top: 7px; }
+.placa-linha { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
+.placa-linha::before { content: ''; order: 1; flex: 1; min-width: 16px; border-bottom: 2px dotted currentColor; opacity: .6; }
+.placa-linha dd { order: 2; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vivo-n { display: inline-flex; line-height: 1.2; }
+.vivo-n > span { display: inline-block; height: 1.2em; white-space: pre; }
+.vivo-n > .r { overflow: hidden; }
+.vivo-n > .r > span { display: block; transform: translateY(calc(var(--d) * -1.2em)); }
+.vivo-n > .r > span > span { display: block; height: 1.2em; }
+.vivo-linha { position: relative; }
+.vivo-linha::after { content: ''; position: absolute; inset: 0; z-index: 1; border: 2px solid hsl(var(--primary)); border-radius: 11px; opacity: 0; pointer-events: none; }
+@media (hover: hover) { .vivo-linha:hover::after { opacity: 1; } }
+/* Na tela larga, o atendimento aberto ao lado fica contornado. */
+@media (min-width: 1280px) { .vivo-linha[data-marcada='true']::after { opacity: 1; } }
+.vivo-voa { position: fixed; left: 0; top: 0; z-index: 60; border-radius: 99px; background: #f5a80c; padding: 8px 14px; color: #1d1a10; font-weight: 700; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+
+/* Contorno aceso: um arco de luz sobre a borda. Parado, fica só a borda. */
+@property --volta { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.vivo-contorno { position: absolute; inset: -2px; z-index: 2; padding: 3px; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: conic-gradient(from var(--volta), #0000 0 62%, var(--arco, hsl(113 45% 38%)) 84%, var(--ponta, #ffd24a) 97%, #0000);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.vivo-faixa { background: hsl(113 30% 96%); }
+/* A borda acende perto do ponteiro, para sentir qual bloco está debaixo da mão. */
+@media (hover: hover) {
+  .vivo-bloco::after { content: ''; position: absolute; inset: -1.5px; z-index: 1; padding: 2px; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s;
+    background: radial-gradient(18rem circle at var(--mx, 50%) var(--my, 50%), hsl(113 45% 38%), #0000 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  .vivo-bloco:hover::after { opacity: .8; }
+}
+/* Tecla: botão com espessura. Afunda ao tocar e volta com mola; o ícone faz o gesto dele. */
+.vivo-tecla { --mola: cubic-bezier(.3, 1.6, .5, 1); box-shadow: 0 3px 0 hsl(113 14% 80%); touch-action: manipulation; }
+.vivo-tecla:active { transform: translateY(3px); box-shadow: 0 0 0 hsl(113 14% 80%); }
+.vivo-tecla:disabled { box-shadow: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vivo-tecla { transition: transform .4s var(--mola), box-shadow .2s, background-color .15s; }
+  .vivo-tecla:active { transition-duration: 60ms; }
+  .vivo-gesto, .vivo-tecla svg { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+  @media (hover: hover) {
+    :is(button, a):enabled:hover .gesto-anda { transform: translateX(4px); }
+    :is(button, a):enabled:hover .gesto-gira { transform: rotate(-22deg) scale(1.1); }
+    .vivo-tecla:hover .gesto-desce { transform: translateY(3px); }
+  }
+  .vivo-contorno { animation: vivo-contorno 1.7s cubic-bezier(.5, 0, .4, 1) .15s; }
+  .vivo-contorno.sempre { opacity: 1; animation: vivo-giro 3.6s linear infinite; }
+  .vivo-bloco { transition: opacity .5s, transform .55s cubic-bezier(.2, .8, .2, 1); }
+  .vivo-bloco[data-visto='false'] { opacity: 0; transform: translateY(22px); }
+  .placa-face .luz { animation: vivo-volta 8s linear infinite; }
+  .lamina { animation: placa-vira .85s cubic-bezier(.5, 0, .3, 1) both; animation-delay: calc(var(--k) * 45ms); }
+  .vivo-n > .r > span { transition: transform .9s cubic-bezier(.2, .9, .25, 1); transition-delay: calc(var(--k) * 35ms); }
+  .vivo-linha::after { transition: opacity .2s; }
+  .vivo-entra { animation: vivo-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(min(var(--i, 0), 12) * 40ms); }
+  .vivo-moldura { transition: transform .45s cubic-bezier(.3, 1.3, .5, 1), width .3s; }
+  .vivo-barra { transition: height .7s cubic-bezier(.3, 1.35, .5, 1), opacity .3s; }
+  .vivo-seiva::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, #fff0 30%, #ffffff38 50%, #fff0 70%); transform: translateY(100%); animation: vivo-seiva 3.6s ease-in-out infinite; }
+  .vivo-brilho { position: relative; overflow: hidden; }
+  .vivo-brilho::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #fff0 35%, #ffffff40 50%, #fff0 65%); transform: translateX(-110%); animation: vivo-brilho 7s ease-in-out 1.5s infinite; pointer-events: none; }
+  .vivo-pulso { position: relative; }
+  .vivo-pulso::after { content: ''; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: inherit; animation: vivo-pulso 2.4s ease-out infinite; }
+  .vivo-nova { animation: vivo-nova 2.8s ease-out; }
+}
+@keyframes vivo-contorno { 0% { --volta: 0deg; opacity: 0; } 15%, 75% { opacity: 1; } 100% { --volta: 360deg; opacity: 0; } }
+@keyframes vivo-giro { to { --volta: 360deg; } }
+@keyframes vivo-volta { to { stroke-dashoffset: -100; } }
+@keyframes placa-vira { to { transform: rotateY(-180deg); } }
+@keyframes vivo-sobe { from { opacity: 0; transform: translateY(12px); } }
+@keyframes vivo-seiva { 60%, 100% { transform: translateY(-100%); } }
+@keyframes vivo-brilho { 22%, 100% { transform: translateX(110%); } }
+@keyframes vivo-pulso { 0% { transform: scale(1); opacity: .9; } 70%, 100% { transform: scale(var(--pulso, 1.2)); opacity: 0; } }
+@keyframes vivo-nova { 0%, 60% { background-color: #f5a80c33; box-shadow: inset 0 0 0 3px #f5a80c; } 100% { background-color: #f5a80c00; box-shadow: inset 0 0 0 0 #f5a80c00; } }
+
+/* Quadro que se toca para escolher o que a tela mostra. A cor vem de --c. */
+.vivo-casa { position: relative; }
+.vivo-casa[aria-pressed='true'] { background: linear-gradient(hsl(var(--c) / .12) 0 0), hsl(var(--card)) !important; }
+.vivo-casa::after { content: ''; position: absolute; inset: auto 0 0; height: 4px; background: hsl(var(--c)); transform: scaleX(0); transform-origin: left; }
+.vivo-casa[aria-pressed='true']::after { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .vivo-casa::after { transition: transform .35s cubic-bezier(.2, .8, .2, 1); } }

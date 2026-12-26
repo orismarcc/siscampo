@@ -1,0 +1,201 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Sistema PWA - Secretaria de Agricultura
+   Design System com cores institucionais (azul) e agricultura (verde)
+*/
+
+@layer base {
+  :root {
+    /* Cores principais - Azul institucional */
+    --background: 210 20% 98%;
+    --foreground: 215 25% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 215 25% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 215 25% 15%;
+
+    /* Verde institucional - Secretaria de Agricultura */
+    --primary: 113 38% 26%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Verde agricultura */
+    --secondary: 142 55% 40%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 210 20% 94%;
+    --muted-foreground: 215 15% 45%;
+
+    /* Accent verde claro */
+    --accent: 142 45% 92%;
+    --accent-foreground: 142 55% 25%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Status colors */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+
+    --border: 214 20% 88%;
+    --input: 214 20% 88%;
+    --ring: 113 38% 26%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 113 35% 13%;
+    --sidebar-foreground: 0 0% 95%;
+    --sidebar-primary: 113 45% 38%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 113 30% 19%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 113 25% 21%;
+    --sidebar-ring: 113 45% 38%;
+  }
+
+  .dark {
+    --background: 215 25% 10%;
+    --foreground: 210 20% 94%;
+
+    --card: 215 25% 13%;
+    --card-foreground: 210 20% 94%;
+
+    --popover: 215 25% 13%;
+    --popover-foreground: 210 20% 94%;
+
+    --primary: 113 45% 38%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 142 55% 45%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 215 20% 20%;
+    --muted-foreground: 215 15% 60%;
+
+    --accent: 142 35% 18%;
+    --accent-foreground: 142 55% 75%;
+
+    --destructive: 0 62% 45%;
+    --destructive-foreground: 0 0% 100%;
+
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 100%;
+
+    --border: 215 20% 22%;
+    --input: 215 20% 22%;
+    --ring: 113 45% 38%;
+
+    --sidebar-background: 113 40% 9%;
+    --sidebar-foreground: 0 0% 95%;
+    --sidebar-primary: 113 45% 38%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 113 30% 15%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 113 25% 18%;
+    --sidebar-ring: 113 45% 38%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+
+  /* PWA optimizations */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    /* Prevent pull-to-refresh in installed PWA */
+    overscroll-behavior-y: none;
+  }
+
+  body {
+    /* Smooth momentum scrolling on iOS */
+    -webkit-overflow-scrolling: touch;
+    /* Prevent overscroll bounce on the body */
+    overscroll-behavior-y: none;
+  }
+
+  /* Safe area for mobile devices (notch / home indicator) */
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* Extra helper for bottom sheet safe area */
+  .pb-safe {
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+
+  /* Prevent text selection on interactive elements */
+  button, a, [role="button"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+@layer utilities {
+  /* Status badge utilities */
+  .status-pending {
+    @apply bg-warning/15 text-warning border-warning/30;
+  }
+
+  .status-in-progress {
+    @apply border-blue-400 bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300;
+  }
+
+  .status-completed {
+    @apply bg-success/15 text-success border-success/30;
+  }
+
+  /* Card hover effect
+     Uses transition-shadow (not transition-all) to avoid triggering GPU
+     compositing layers on Android Chrome.
+     The translateY lift is gated behind @media (hover: hover) so it only
+     applies on devices with a real pointer (desktop), never on touch screens. */
+  .card-interactive {
+    @apply transition-shadow duration-200 hover:shadow-lg;
+  }
+
+  /* Offline indicator */
+  .offline-indicator {
+    @apply fixed top-0 left-0 right-0 bg-destructive text-destructive-foreground text-center py-2 text-sm font-medium z-50;
+  }
+
+  /* Sync indicator */
+  .sync-pending {
+    @apply animate-pulse;
+  }
+}
+
+/* Hover lift — only on pointer devices (never on touch/Android) */
+@media (hover: hover) {
+  .card-interactive:hover {
+    transform: translateY(-0.125rem); /* -translate-y-0.5 */
+    transition-property: box-shadow, transform;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
