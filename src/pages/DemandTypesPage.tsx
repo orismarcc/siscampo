@@ -1,263 +1,113 @@
-import { useState } from 'react';
+import { Suspense, useRef, useState, type ComponentType } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
+import { MoreHorizontal, Plus, Search } from 'lucide-react';
+import '@/components/analises/analises.css';
+import '@/components/servicos/servicos.css';
+import { Janela } from '@/components/analises/Janela';
+import { Cadastro } from '@/components/servicos/Cadastro';
+import { Cartao } from '@/components/servicos/Cartao';
+import { Combustivel } from '@/components/servicos/Combustivel';
+import { Ficha } from '@/components/servicos/Ficha';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { PageHeader } from '@/components/PageHeader';
-import { textIncludes } from '@/lib/text';
-import { SearchInput } from '@/components/SearchInput';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { DemandTypeForm, DEMAND_CATEGORIES } from '@/components/forms/DemandTypeForm';
-import { FuelControlCard } from '@/components/FuelControlCard';
-import { ConfirmDialog } from '@/components/ConfirmDialog';
-import { Badge } from '@/components/ui/badge';
-import { Plus, Pencil, Trash2, Tractor, Package, Layers, Stethoscope, Truck } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  useDemandTypes,
-  useCreateDemandType,
-  useUpdateDemandType,
-  useDeleteDemandType
-} from '@/hooks/useSupabaseData';
+import { Casas, NumeroVivo, useMoldura } from '@/components/vivo';
+import { usePainelAoVivo } from '@/hooks/usePainel';
+import { SERVICOS, useFotosDosServicos, useServicos } from '@/hooks/useServicos';
+import { useUpdateDemandType } from '@/hooks/useSupabaseData';
+import { inteiro } from '@/lib/analises';
+import { agrupar, contar, type Quadro, type Servico } from '@/lib/servicos';
+import { telaSobDemanda } from '@/lib/telas';
+import { cn } from '@/lib/utils';
 
-interface DemandType {
-  id: string;
-  name: string;
-  description?: string | null;
-  is_active?: boolean | null;
-  category?: string | null;
-  created_at?: string | null;
+const ServicosAntigo = telaSobDemanda(() => import('@/pages/ServicosAntigo') as any) as unknown as ComponentType<{ usarNova: () => void }>;
+const VISUAL = 'siscampo:servicos';
+const QUADROS: { id: Quadro | null; nome: string; tom: string }[] = [
+  { id: null, nome: 'Todos', tom: 'verde' }, { id: 'ligados', nome: 'Ligados', tom: 'verde' }, { id: 'esperando', nome: 'Com pedido esperando', tom: 'ambar' }, { id: 'desligados', nome: 'Desligados', tom: 'cinza' },
+];
+
+function Garagem({ novo, setNovo }: { novo: boolean; setNovo: (v: boolean) => void }) {
+  const qc = useQueryClient(), [url, setUrl] = useSearchParams(), [busca, setBusca] = useState(''), [editando, setEditando] = useState<Servico | null>(null), de = useRef<HTMLElement | null>(null);
+  const { data, isLoading, isError, refetch } = useServicos(), { data: fotos = {} } = useFotosDosServicos(data ?? []), mudarServico = useUpdateDemandType();
+  usePainelAoVivo();
+  const servicos = data ?? [], quadro = QUADROS.find((q) => q.id && q.id === url.get('so'))?.id ?? null, grupos = agrupar(servicos, quadro, busca), aberto = servicos.find((s) => s.id === url.get('servico')) ?? null;
+  // Filtro e serviço aberto ficam no endereço: voltar dos atendimentos traz a ficha como estava.
+  const mudar = (k: string, v: string | null) => setUrl((u) => { const q = new URLSearchParams(u); if (v === null) q.delete(k); else q.set(k, v); return q; }, { replace: true });
+  const fecharFicha = () => mudar('servico', null);
+
+  // A chave responde na hora; se o banco recusar, volta como estava.
+  const ligar = async (s: Servico) => {
+    const ligado = !s.ligado, n = s.esperando;
+    await qc.cancelQueries({ queryKey: SERVICOS });
+    qc.setQueryData<Servico[]>(SERVICOS, (l) => l?.map((x) => (x.id === s.id ? { ...x, ligado } : x)));
+    try {
+      await mudarServico.mutateAsync({ id: s.id, is_active: ligado, aviso: { title: `${s.nome} ${ligado ? 'ligado' : 'desligado'}`, description: ligado ? 'Já aparece em pedidos novos.' : `Não aparece mais em pedidos novos.${n ? (n === 1 ? ' O pedido que espera continua.' : ` Os ${inteiro(n)} pedidos que esperam continuam.`) : ''}` } });
+    } catch { void qc.invalidateQueries({ queryKey: SERVICOS }); }
+  };
+  let i = 0;
+  return (
+    <>
+      <Casas>{QUADROS.map((q) => (
+        <button key={q.nome} type="button" aria-pressed={quadro === q.id} onClick={() => mudar('so', quadro === q.id ? null : q.id)} className="vivo-casa an-aperta flex min-h-[72px] flex-col justify-start px-4 py-2.5 text-left transition-colors">
+          <b className="block text-[24px] leading-tight tracking-tight">{data ? <NumeroVivo texto={inteiro(contar(servicos, q.id))} /> : '–'}</b><span className="flex items-center gap-2 text-[15px] leading-tight"><span className="srv-ponto" style={{ '--tom': `var(--tom-${q.tom})` } as React.CSSProperties} aria-hidden />{q.nome}</span>
+        </button>))}</Casas>
+      <div className="relative sm:max-w-[420px]"><Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" /><Input value={busca} onChange={(e) => setBusca(e.target.value)} aria-label="Procurar o serviço" placeholder="Procurar o serviço" className="h-[52px] rounded-2xl border-[1.5px] bg-card pl-11 text-base" /></div>
+
+      {isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] bg-card p-4">
+          <p className="flex-[1_1_240px] font-semibold">{data ? 'Não foi possível atualizar. Estes são os últimos números carregados.' : 'Não foi possível carregar os serviços. Nada foi apagado.'}</p>
+          <Button variant="outline" className="vivo-tecla h-12 text-base" onClick={() => refetch()}>Tentar de novo</Button>
+        </div>
+      )}
+      {isLoading ? <div role="status" aria-label="Carregando os serviços" className="srv-gar">{[1, 2, 3, 4, 5, 6].map((n) => <Skeleton key={n} className="h-[150px] rounded-2xl sm:h-[272px]" />)}</div>
+        : data && (!grupos.length
+          ? <p className="rounded-2xl border-[1.5px] border-dashed p-8 text-center text-foreground/75">{busca.trim() ? `Nada encontrado com "${busca.trim()}".` : !servicos.length ? 'Nenhum serviço cadastrado ainda.' : quadro === 'esperando' ? 'Ninguém esperando.' : quadro === 'desligados' ? 'Nenhum serviço desligado.' : 'Nenhum serviço ligado.'}</p>
+          : grupos.map((g) => (
+            <section key={g.grupo} aria-label={g.grupo}>
+              <h2 className="mb-2.5 mt-1 text-[19px] font-bold tracking-tight">{g.grupo}</h2>
+              <ul className="srv-gar">{g.itens.map((s) => <Cartao key={s.id} s={s} i={i++} foto={s.foto ? fotos[s.foto] : undefined} ligar={ligar} abrir={(x, origem) => { de.current = origem; mudar('servico', x.id); }} />)}</ul>
+            </section>)))}
+
+      <Janela aberta={!!aberto} fechar={fecharFicha} de={de.current} titulo={aberto?.nome ?? ''}>
+        {aberto && <div className="srv"><Ficha key={aberto.id} s={aberto} foto={aberto.foto ? fotos[aberto.foto] : undefined} ligar={ligar} editar={() => setEditando(aberto)} fechar={fecharFicha} /></div>}
+      </Janela>
+      {(novo || editando) && <Cadastro s={editando} servicos={servicos} fechar={() => { setEditando(null); setNovo(false); }} criado={(id) => { de.current = null; mudar('servico', id); }} />}
+    </>
+  );
 }
 
-const CATEGORY_META: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  patrulha_mecanizada: { label: 'Patrulha Mecanizada', icon: Tractor, color: 'text-amber-600' },
-  assistencia_tecnica: { label: 'Assistência Técnica', icon: Stethoscope, color: 'text-emerald-600' },
-  calcario: { label: 'Logística do Calcário', icon: Layers, color: 'text-stone-600' },
-  logistica_insumos: { label: 'Logística de Insumos', icon: Truck, color: 'text-purple-600' },
-  entregas: { label: 'Entregas', icon: Package, color: 'text-blue-600' },
-};
-
-export default function DemandTypesPage() {
-  const { data: demandTypes = [], isLoading } = useDemandTypes();
-  const createDemandType = useCreateDemandType();
-  const updateDemandType = useUpdateDemandType();
-  const deleteDemandType = useDeleteDemandType();
-
-  const [search, setSearch] = useState('');
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingType, setEditingType] = useState<DemandType | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [typeToDelete, setTypeToDelete] = useState<DemandType | null>(null);
-
-  const filtered = (demandTypes as DemandType[]).filter(d =>
-    textIncludes(d.name, search)
-  );
-
-  // Group by category
-  const grouped: Record<string, DemandType[]> = {};
-  const uncategorized: DemandType[] = [];
-
-  filtered.forEach(d => {
-    if (d.category) {
-      if (!grouped[d.category]) grouped[d.category] = [];
-      grouped[d.category].push(d);
-    } else {
-      uncategorized.push(d);
-    }
-  });
-
-  const handleCreate = (data: { name: string; description?: string; category?: string | null; operationType?: string | null; isActive: boolean }) => {
-    createDemandType.mutate({
-      name: data.name,
-      description: data.description,
-      category: data.category ?? null,
-      operation_type: data.operationType ?? null,
-    });
-    setFormOpen(false);
-  };
-
-  const handleEdit = (data: { name: string; description?: string; category?: string | null; operationType?: string | null; isActive: boolean }) => {
-    if (editingType) {
-      updateDemandType.mutate({
-        id: editingType.id,
-        name: data.name,
-        description: data.description,
-        category: data.category ?? null,
-        operation_type: data.operationType ?? null,
-        is_active: data.isActive,
-      });
-      setEditingType(null);
-      setFormOpen(false);
-    }
-  };
-
-  const handleDelete = () => {
-    if (typeToDelete) {
-      deleteDemandType.mutate(typeToDelete.id);
-      setTypeToDelete(null);
-      setDeleteDialogOpen(false);
-    }
-  };
-
-  const handleToggleStatus = (demandType: DemandType) => {
-    updateDemandType.mutate({ id: demandType.id, is_active: !demandType.is_active });
-  };
-
-  const openEditForm = (type: DemandType) => {
-    setEditingType(type);
-    setFormOpen(true);
-  };
-
-  const openDeleteDialog = (type: DemandType) => {
-    setTypeToDelete(type);
-    setDeleteDialogOpen(true);
-  };
-
-  const mapForForm = (dt: DemandType | null) => {
-    if (!dt) return null;
-    return {
-      id: dt.id,
-      name: dt.name,
-      description: dt.description || undefined,
-      category: dt.category || null,
-      operationType: (dt as any).operation_type || null,
-      isActive: dt.is_active ?? true,
-      createdAt: new Date(dt.created_at || Date.now()),
-    };
-  };
-
-  const DemandRow = ({ d }: { d: DemandType }) => (
-    <div className="flex items-center justify-between px-4 py-3 hover:bg-muted/50 transition-colors">
-      <div className="flex items-center gap-3 min-w-0">
-        <span className="font-medium truncate">{d.name}</span>
-        {d.description && (
-          <span className="text-xs text-muted-foreground hidden sm:block truncate max-w-[200px]">{d.description}</span>
-        )}
+function Servicos({ usarAntiga }: { usarAntiga: () => void }) {
+  const [url, setUrl] = useSearchParams(), aba = url.get('aba') === 'combustivel' ? 'combustivel' : 'servicos', [novo, setNovo] = useState(false);
+  const { caixa, moldura } = useMoldura<HTMLDivElement>('[aria-pressed="true"]', aba);
+  return (
+    <div className="srv space-y-4">
+      <header className="flex items-center gap-2">
+        <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight sm:text-[28px]">Serviços</h1>
+        {aba === 'servicos' && <Button className="vivo-tecla h-12 px-4 text-base" onClick={() => setNovo(true)}><Plus aria-hidden className="mr-1.5 h-5 w-5" />Novo serviço</Button>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="vivo-tecla h-12 w-12 bg-card" aria-label="Mais opções"><MoreHorizontal className="h-5 w-5" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-[15px]" onSelect={usarAntiga}>Usar Serviços antigo</DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      <div ref={caixa} role="group" aria-label="O que mostrar" className="relative flex w-full gap-1 rounded-2xl border-[1.5px] bg-card p-1 min-[420px]:w-max">
+        <span ref={moldura} aria-hidden className="vivo-moldura absolute inset-y-1 left-0 rounded-xl bg-primary" />
+        {([['servicos', 'Serviços'], ['combustivel', 'Combustível']] as const).map(([id, nome]) => <button key={id} type="button" aria-pressed={aba === id} onClick={() => setUrl(id === 'servicos' ? {} : { aba: id }, { replace: true })} className={cn('relative min-h-[44px] flex-auto rounded-xl px-5 text-[15px] font-semibold transition-colors', aba === id ? 'text-primary-foreground' : 'text-foreground')}>{nome}</button>)}
       </div>
-      <div className="flex items-center gap-2 shrink-0">
-        <Switch
-          checked={d.is_active ?? true}
-          onCheckedChange={() => handleToggleStatus(d)}
-        />
-        <Badge variant="outline" className={`hidden sm:inline-flex ${d.is_active ? 'status-completed' : ''}`}>
-          {d.is_active ? 'Ativo' : 'Inativo'}
-        </Badge>
-        <Button variant="ghost" size="icon" onClick={() => openEditForm(d)}>
-          <Pencil className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => openDeleteDialog(d)}
-          className="text-destructive hover:text-destructive"
-        >
-          <Trash2 className="h-4 w-4" />
-        </Button>
-      </div>
+      {aba === 'servicos' ? <Garagem novo={novo} setNovo={setNovo} /> : <Combustivel />}
     </div>
   );
+}
 
-  const CategorySection = ({ categoryKey, items }: { categoryKey: string; items: DemandType[] }) => {
-    const meta = CATEGORY_META[categoryKey];
-    const Icon = meta?.icon;
-    return (
-      <div className="rounded-xl border bg-card overflow-hidden">
-        <div className="flex items-center gap-2 px-4 py-3 bg-muted/50 border-b">
-          {Icon && <Icon className={`h-4 w-4 ${meta.color}`} />}
-          <span className={`font-semibold text-sm ${meta?.color || ''}`}>
-            {meta?.label || categoryKey}
-          </span>
-          <Badge variant="secondary" className="ml-auto">{items.length}</Badge>
-        </div>
-        <div className="divide-y">
-          {items.map(d => <DemandRow key={d.id} d={d} />)}
-        </div>
-      </div>
-    );
+export default function DemandTypesPage() {
+  // Tela nova ou a antiga; a escolha fica guardada neste aparelho.
+  const [antiga, setAntiga] = useState(() => { try { return localStorage.getItem(VISUAL) === 'antigo'; } catch { return false; } });
+  const trocar = (v: boolean) => {
+    try { localStorage.setItem(VISUAL, v ? 'antigo' : 'novo'); } catch { /* sem armazenamento: vale até recarregar */ }
+    setAntiga(v);
   };
-
-  if (isLoading) {
-    return (
-      <AppLayout>
-        <PageHeader title="Serviços" description="Tipos de serviços disponíveis" />
-        <div className="space-y-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </div>
-      </AppLayout>
-    );
-  }
-
-  const categoryOrder = ['patrulha_mecanizada', 'assistencia_tecnica', 'calcario', 'logistica_insumos', 'entregas'];
-
-  return (
-    <AppLayout>
-      <PageHeader
-        title="Serviços"
-        description="Tipos de serviços disponíveis"
-        action={{
-          label: 'Novo Serviço',
-          onClick: () => { setEditingType(null); setFormOpen(true); },
-          icon: <Plus className="h-4 w-4 mr-2" />,
-        }}
-      />
-
-      <div className="mb-4">
-        <SearchInput value={search} onChange={setSearch} placeholder="Buscar tipo..." className="max-w-sm" />
-      </div>
-
-      <div className="space-y-4">
-        {/* Categorized sections */}
-        {categoryOrder.map(cat => {
-          const items = grouped[cat];
-          if (!items || items.length === 0) return null;
-          return <CategorySection key={cat} categoryKey={cat} items={items} />;
-        })}
-
-        {/* Any extra categories not in the preset order */}
-        {Object.keys(grouped)
-          .filter(k => !categoryOrder.includes(k))
-          .map(cat => {
-            const items = grouped[cat];
-            if (!items || items.length === 0) return null;
-            return <CategorySection key={cat} categoryKey={cat} items={items} />;
-          })}
-
-        {/* Uncategorized */}
-        {uncategorized.length > 0 && (
-          <div className="rounded-xl border bg-card overflow-hidden">
-            <div className="flex items-center gap-2 px-4 py-3 bg-muted/50 border-b">
-              <span className="font-semibold text-sm text-muted-foreground">Outros</span>
-              <Badge variant="secondary" className="ml-auto">{uncategorized.length}</Badge>
-            </div>
-            <div className="divide-y">
-              {uncategorized.map(d => <DemandRow key={d.id} d={d} />)}
-            </div>
-          </div>
-        )}
-
-        {filtered.length === 0 && (
-          <p className="text-center text-muted-foreground py-12">Nenhum tipo encontrado</p>
-        )}
-
-        {/* ── Controle de combustível (à parte dos atendimentos) ── */}
-        <FuelControlCard />
-      </div>
-
-      <DemandTypeForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        demandType={mapForForm(editingType) as any}
-        onSubmit={editingType ? handleEdit : handleCreate}
-      />
-
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        title="Excluir Tipo de Demanda"
-        description={`Tem certeza que deseja excluir "${typeToDelete?.name}"? Esta ação não pode ser desfeita.`}
-        onConfirm={handleDelete}
-        confirmLabel="Excluir"
-        variant="destructive"
-      />
-    </AppLayout>
-  );
+  if (antiga) return <Suspense fallback={<AppLayout><Skeleton className="h-64" /></AppLayout>}><ServicosAntigo usarNova={() => trocar(false)} /></Suspense>;
+  return <AppLayout><Servicos usarAntiga={() => trocar(true)} /></AppLayout>;
 }

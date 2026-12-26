@@ -107,8 +107,8 @@ export function useCreateDemandType() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ name, description, category, operation_type }: { name: string; description?: string; category?: string | null; operation_type?: string | null }) => {
-      const payload: Record<string, unknown> = { name, description, category, operation_type };
+    mutationFn: async (novo: { name: string; description?: string | null; category?: string | null; operation_type?: string | null; is_active?: boolean; charges_fuel_by_distance?: boolean }) => {
+      const payload: Record<string, unknown> = { ...novo };
       const result = await withMissingColumnRetry(
         (p) => supabase.from('demand_types').insert(p as any).select().single(),
         payload,
@@ -117,10 +117,11 @@ export function useCreateDemandType() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['demand_types'] });
-      toast({ title: 'Tipo de demanda criado!' });
+      queryClient.invalidateQueries({ queryKey: ['services', 'servicos'] });
+      toast({ title: 'Serviço cadastrado' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao criar tipo de demanda', description: friendlyDbError(error), variant: 'destructive' });
+      toast({ title: 'O serviço não foi cadastrado', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
 }
@@ -130,19 +131,20 @@ export function useUpdateDemandType() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string; name?: string; description?: string; is_active?: boolean; category?: string | null; operation_type?: string | null }) => {
+    mutationFn: async ({ id, aviso: _aviso, ...updates }: { id: string; name?: string; description?: string | null; is_active?: boolean; category?: string | null; operation_type?: string | null; charges_fuel_by_distance?: boolean; aviso?: { title: string; description?: string } }) => {
       const result = await withMissingColumnRetry(
         (p) => supabase.from('demand_types').update(p).eq('id', id).select().single(),
         updates as Record<string, unknown>,
       );
       return result;
     },
-    onSuccess: () => {
+    onSuccess: (_, { aviso }) => {
       queryClient.invalidateQueries({ queryKey: ['demand_types'] });
-      toast({ title: 'Tipo de demanda atualizado!' });
+      queryClient.invalidateQueries({ queryKey: ['services', 'servicos'] });
+      toast(aviso ?? { title: 'Serviço atualizado' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao atualizar tipo de demanda', description: friendlyDbError(error), variant: 'destructive' });
+      toast({ title: 'O serviço não mudou', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
 }
@@ -158,10 +160,11 @@ export function useDeleteDemandType() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['demand_types'] });
-      toast({ title: 'Tipo de demanda removido!' });
+      queryClient.invalidateQueries({ queryKey: ['services', 'servicos'] });
+      toast({ title: 'Serviço excluído' });
     },
     onError: (error: Error) => {
-      toast({ title: 'Erro ao remover tipo de demanda', description: friendlyDbError(error), variant: 'destructive' });
+      toast({ title: 'O serviço não foi excluído', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
 }

@@ -1,0 +1,88 @@
+/* Serviços: cada serviço é uma vaga da garagem, com a foto dele ou uma de exemplo. */
+.srv { --tom-verde: 113 45% 38%; --tom-ambar: 32 95% 38%; --tom-cinza: 215 20% 45%; --c0: #418c35; --c1: #2b6cb8; --c2: #d08a1d; --c3: #7d8894; }
+.srv :is(button, a, input, select, textarea):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+.srv-ponto { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 3px; background: hsl(var(--tom)); }
+
+.srv-des { display: block; width: 100%; height: 100%; overflow: visible; }
+.srv-des .m { fill: #e2a42b; } .srv-des .n { fill: #b97c10; } .srv-des .p { fill: #2a313a; } .srv-des .q { fill: #fff; } .srv-des .v { fill: #cfe6ee; } .srv-des .t { fill: #b98a5e; } .srv-des .g { fill: hsl(113 45% 38%); } .srv-des .a { fill: #2b6cb8; }
+.srv-des .b { fill: #fbfcfb; stroke: #39424e; stroke-width: 1.5; }
+.srv-des .f { fill: none; stroke: #39424e; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.srv-des .f2 { stroke-width: 2; } .srv-des .f3 { stroke-width: 3; } .srv-des .lanca { stroke: #b97c10; stroke-width: 7; } .srv-des .caule { stroke: hsl(113 45% 38%); }
+.srv-des :is(.gira, .sobe, .fura) { transform-box: fill-box; transform-origin: center; }
+.srv-des .braco { transform-box: view-box; transform-origin: 78px 44px; }
+
+.srv-cena { position: relative; display: block; overflow: hidden; background: linear-gradient(#0000 0 82%, #b98a5e 82%), radial-gradient(circle at 80% 24%, #f4cb62 0 11px, #0000 12px), radial-gradient(ellipse 80% 27% at 22% 84%, #b5d0a9 99%, #0000), radial-gradient(ellipse 70% 19% at 88% 84%, #c9dfbe 99%, #0000), #e6f0ee; }
+.srv-cena img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+.srv-gar { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); }
+.srv-vaga { position: relative; border: 1.5px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--card)); }
+/* O cartão inteiro abre a ficha; "Ver detalhes" diz isso com todas as letras. */
+.srv-abrir { display: grid; width: 100%; height: 100%; grid-template-columns: 116px minmax(0, 1fr); overflow: hidden; border-radius: 14.5px; text-align: left; }
+.srv-abrir .srv-cena { min-height: 142px; padding: 0 6px; }
+.srv-abrir .srv-cena .srv-des { position: absolute; inset: auto 6px 0; width: calc(100% - 12px); height: 100px; }
+.srv-texto { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 12px 66px 14px; }
+.srv-selo { display: inline-block; border-radius: 8px; background: hsl(42 100% 89%); padding: 2px 9px; color: hsl(43 100% 18%); font-size: 15px; font-weight: 600; }
+.srv-ver { position: absolute; left: 130px; bottom: 11px; display: inline-flex; height: 44px; align-items: center; gap: 4px; border: 1.5px solid hsl(var(--primary) / .45); border-radius: 12px; background: hsl(113 30% 96%); padding: 0 8px 0 13px; color: hsl(var(--primary)); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.srv-vaga .srv-chave { position: absolute; right: 8px; bottom: 11px; }
+@media (min-width: 600px) {
+  .srv-abrir { grid-template-columns: none; grid-template-rows: 132px 1fr; }
+  .srv-abrir .srv-cena .srv-des { inset: auto 14px 0; width: calc(100% - 28px); height: 124px; }
+  .srv-ver { left: 14px; }
+}
+.srv-vaga[data-ligado='false'] { background: hsl(var(--muted) / .5); }
+.srv-vaga[data-ligado='false'] .srv-cena { filter: grayscale(1); opacity: .6; }
+
+/* Chave que liga e desliga */
+.srv-chave { display: grid; width: 62px; height: 44px; flex: none; place-items: center; border-radius: 12px; }
+.srv-chave i { position: relative; display: block; width: 54px; height: 30px; border-radius: 15px; background: #8d98a4; }
+.srv-chave i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; }
+.srv-chave[aria-checked='true'] i { background: hsl(113 45% 38%); }
+.srv-chave[aria-checked='true'] i::after { transform: translateX(24px); }
+
+.srv-capa { height: 156px; border-radius: 14px; }
+.srv-capa .srv-des { position: absolute; inset: auto 20px 0; width: calc(100% - 40px); height: 146px; }
+/* Na ficha a foto aparece inteira, sem cortar. */
+.srv-capa[data-foto='true'] { height: auto; background: hsl(var(--muted)); }
+.srv-capa[data-foto='true'] img { position: static; height: auto; max-height: 46vh; object-fit: contain; }
+
+/* Combustível: uma coluna por mês, separada por combustível; atrás, mais clara, a do ano anterior. */
+.srv-meses { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.srv-mes { display: grid; min-width: 0; grid-template-rows: 20px 180px 24px; align-items: end; border-radius: 10px; padding: 4px 0 6px; text-align: center; font-size: 13px; }
+.srv-mes[aria-pressed='true'] { background: hsl(113 30% 95%); box-shadow: inset 0 0 0 2px hsl(var(--primary)); font-weight: 700; }
+.srv-mes .soma { display: none; font-variant-numeric: tabular-nums; }
+.srv-mes > .soma { grid-row: 1; } .srv-mes > .par { grid-row: 2; } .srv-mes > :last-child { grid-row: 3; }
+.srv-mes .par { display: flex; height: 100%; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 12%; }
+.srv-mes .antes { flex: 0 0 30%; border: 1px solid #b4bec7; border-radius: 3px 3px 0 0; background: #dbe1e6; }
+.srv-mes .pilha { display: flex; min-width: 0; max-width: 38px; flex: 1 1 60%; flex-direction: column; gap: 2px; transform-origin: bottom; }
+.srv-mes .pilha i { display: block; border-radius: 3px; }
+.srv-mes .vazio { height: 26px; border: 2px dashed hsl(var(--border)); border-radius: 7px; }
+@media (min-width: 760px) { .srv-mes { font-size: 15px; } .srv-mes .soma { display: block; } .srv-meses { gap: 6px; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  .srv-vaga { transition: border-color .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1), background-color .3s; }
+  .srv-cena { transition: filter .35s, opacity .35s; }
+  .srv-cena img { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+  .srv-ver, .srv-ver svg { transition: background-color .2s, color .2s, transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+  .srv-vaga:has(.srv-abrir:active) { transform: scale(.985); }
+  .srv-chave i { transition: background-color .25s; } .srv-chave i::after { transition: transform .3s cubic-bezier(.3, 1.5, .5, 1); }
+  .srv-mes { transition: background-color .2s; }
+  .srv-mes :is(.pilha, .antes) { animation: srv-cresce .6s cubic-bezier(.2, .9, .3, 1) backwards; animation-delay: calc(var(--i) * 35ms); transform-origin: bottom; }
+  .srv-viva .gira { animation: srv-gira 1.6s linear infinite; } .srv-viva .braco { animation: srv-braco 2.2s ease-in-out infinite; } .srv-viva .sobe { animation: srv-sobe 1.8s ease-in-out infinite; } .srv-viva .fura { animation: srv-fura .5s linear infinite; }
+  .srv-abrir:is(:active, :focus-visible) .gira { animation: srv-gira 1.6s linear infinite; }
+  @media (hover: hover) {
+    .srv-vaga:hover { transform: translateY(-3px); }
+    .srv-vaga:hover .srv-ver svg { transform: translateX(3px); }
+    .srv-vaga:hover .srv-cena img { transform: scale(1.05); }
+    .srv-vaga:hover .gira { animation: srv-gira 1.6s linear infinite; } .srv-vaga:hover .braco { animation: srv-braco 2.2s ease-in-out infinite; } .srv-vaga:hover .sobe { animation: srv-sobe 1.8s ease-in-out infinite; } .srv-vaga:hover .fura { animation: srv-fura .5s linear infinite; }
+  }
+}
+@media (hover: hover) {
+  .srv-vaga:hover { border-color: hsl(var(--primary)); }
+  .srv-vaga:hover .srv-ver { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+  .srv-mes:not(:disabled):hover { background: hsl(113 30% 95%); }
+}
+@keyframes srv-gira { to { transform: rotate(360deg); } }
+@keyframes srv-braco { 50% { transform: rotate(13deg); } }
+@keyframes srv-sobe { 50% { transform: translateY(-3px); } }
+@keyframes srv-fura { to { transform: translateY(4px); } }
+@keyframes srv-cresce { from { transform: scaleY(0); } }

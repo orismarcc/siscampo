@@ -28,6 +28,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { DemandType } from '@/types';
+import { DEMAND_CATEGORIES, OPERATION_TYPES } from '@/lib/servicos';
+
+export { DEMAND_CATEGORIES, OPERATION_TYPES };
 
 const demandTypeSchema = z.object({
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres').max(100, 'Nome muito longo'),
@@ -45,21 +48,6 @@ interface DemandTypeFormProps {
   demandType?: (DemandType & { category?: string | null; operationType?: string | null }) | null;
   onSubmit: (data: DemandTypeFormData) => void;
 }
-
-export const DEMAND_CATEGORIES = [
-  { value: 'patrulha_mecanizada', label: 'Patrulha Mecanizada' },
-  { value: 'assistencia_tecnica', label: 'Assistência Técnica' },
-  { value: 'calcario', label: 'Logística do Calcário' },
-  { value: 'logistica_insumos', label: 'Logística de Insumos' },
-  { value: 'implementos_equipamentos', label: 'Implementos e Equipamentos' },
-  { value: 'entregas', label: 'Entregas' },
-];
-
-export const OPERATION_TYPES = [
-  { value: 'grade', label: 'Grade' },
-  { value: 'pc', label: 'PC' },
-  { value: 'pa_carregadeira', label: 'Pá Carregadeira' },
-];
 
 export function DemandTypeForm({ open, onOpenChange, demandType, onSubmit }: DemandTypeFormProps) {
   const form = useForm<DemandTypeFormData>({

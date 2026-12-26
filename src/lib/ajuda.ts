@@ -76,12 +76,15 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'Só Secretário, Diretor de Campo ou Supervisor podem mudar a função de alguém.',
   },
   '/demand-types': {
-    nome: 'Serviços', paraQue: 'É a lista dos serviços que a secretaria oferece, separados por área.',
+    nome: 'Serviços', paraQue: 'É a garagem da Secretaria: tudo o que ela oferece, com os números de cada serviço no ano.',
     tarefas: [
-      { como: 'Criar um serviço', passos: ['Toque em "Novo Serviço".', 'Escreva o nome e escolha a área.', 'Salve. Ele já aparece ao cadastrar um atendimento.'] },
-      { como: 'Corrigir um serviço', passos: ['Ache o serviço na lista ou na busca.', 'Abra, mude o que precisa e salve.'] },
+      { como: 'Ver os detalhes de um serviço', passos: ['Toque em "Ver detalhes" ou em qualquer parte do cartão.', 'A ficha mostra os números do ano, quem faz e os botões.'] },
+      { como: 'Colocar a foto da máquina', passos: ['Abra a ficha do serviço.', 'Toque em "Colocar foto" e escolha a foto ou tire uma na hora.', 'Sem foto da equipe, aparece uma foto de exemplo.'] },
+      { como: 'Parar de oferecer um serviço', passos: ['Desligue a chave do cartão. Ele some dos pedidos novos.', 'Os pedidos que já esperam continuam, e o histórico também.'] },
+      { como: 'Criar ou corrigir um serviço', passos: ['Para criar, toque em "Novo serviço".', 'Para corrigir, abra a ficha e toque em "Editar".'] },
+      { como: 'Anotar o combustível do mês', passos: ['Toque na aba "Combustível" e escolha o mês.', 'Escreva os litros e toque em "Guardar".'] },
     ],
-    dica: 'A área escolhida muda onde o serviço é contado em Análises.',
+    dica: 'O grupo escolhido muda onde o serviço é contado em Análises.',
   },
   '/settlements': {
     nome: 'Assentamentos', paraQue: 'Mostra até onde a Secretaria já chegou em cada lugar e quem ainda falta atender.',
@@ -266,7 +269,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];
