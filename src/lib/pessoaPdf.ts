@@ -6,10 +6,12 @@ import { AMBER, BLUE, GREEN, drawKpis, sectionTitle, type RGB } from '@/lib/exec
 import { inteiro } from '@/lib/analises';
 import { indicacoes, somaIndicacoes, type Pessoa } from '@/lib/colaboradores';
 
-const M = 14, CINZA: RGB = [90, 100, 112], NOMES: Record<string, string> = { completed: 'Finalizado', in_progress: 'Em execução', proximo: 'Próximo', pending: 'Esperando', cancelled: 'Cancelado' };
+export const CINZA: RGB = [90, 100, 112];
+const M = 14, NOMES: Record<string, string> = { completed: 'Finalizado', in_progress: 'Em execução', proximo: 'Próximo', pending: 'Esperando', cancelled: 'Cancelado' };
 const dia = (v?: string | null) => (v ? v.slice(0, 10).split('-').reverse().join('/') : '-');
 
-function folha(titulo: string, linhas: string[], img: HTMLImageElement | undefined, hoje: Date) {
+/** A folha com o cabeçalho da Secretaria, os quadros e as tabelas dos relatórios. */
+export function folha(titulo: string, linhas: string[], img: HTMLImageElement | undefined, hoje: Date) {
   const doc = new jsPDF(), W = doc.internal.pageSize.getWidth(), lh = img ? 52 * (img.naturalHeight / img.naturalWidth) : 14;
   if (img) doc.addImage(img, 'PNG', M, 6, 52, lh, undefined, 'FAST');
   doc.setFont('helvetica', 'bold').setFontSize(15).setTextColor(...GREEN).text(titulo, W - M, 13, { align: 'right' });
@@ -69,7 +71,7 @@ export function pdfDasIndicacoes(pessoas: Pessoa[], img?: HTMLImageElement, hoje
   return f.fim();
 }
 
-const imagem = () => new Promise<HTMLImageElement | undefined>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(undefined); i.src = logo; });
-const curto = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
+export const imagem = () => new Promise<HTMLImageElement | undefined>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(undefined); i.src = logo; });
+export const curto = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50);
 export const baixarPdfDaPessoa = async (p: Pessoa, servicos: any[], ano: number | null) => { pdfDaPessoa(p, servicos, ano, await imagem()).save(`${p.grupo === 'indica' ? 'indicacoes' : 'atendimentos'}-${curto(p.nome)}${ano ? `-${ano}` : ''}.pdf`); };
 export const baixarPdfDasIndicacoes = async (l: Pessoa[]) => { pdfDasIndicacoes(l, await imagem()).save('indicacoes.pdf'); };

@@ -84,11 +84,15 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'A área escolhida muda onde o serviço é contado em Análises.',
   },
   '/settlements': {
-    nome: 'Assentamentos', paraQue: 'É o cadastro dos assentamentos e das glebas, com os produtores e serviços de cada lugar.',
+    nome: 'Assentamentos', paraQue: 'Mostra até onde a Secretaria já chegou em cada lugar e quem ainda falta atender.',
     tarefas: [
-      { como: 'Cadastrar um assentamento', passos: ['Procure antes, para não repetir.', 'Toque em "Novo", preencha e salve.'] },
-      { como: 'Ver os produtores de um lugar', passos: ['Ache o assentamento.', 'Toque no número de produtores para abrir a lista.'] },
+      { como: 'Entender a estrada', passos: ['Cada lugar é uma estrada. O trator anda conforme os produtores são atendidos.', 'Conta como atendido quem já teve pelo menos um serviço finalizado.', 'Quem só recebeu entrega aparece separado, na ficha do lugar.'] },
+      { como: 'Ver quem falta atender', passos: ['Toque no lugar para abrir a ficha.', 'Toque em "Ver quem falta atender". Quem já pediu vem primeiro.'] },
+      { como: 'Achar onde está mais atrasado', passos: ['Toque em "Falta atender" ou em "Espera maior" para mudar a ordem.', 'Os quadros do alto mostram só os lugares daquele assunto.'] },
+      { como: 'Cadastrar um assentamento', passos: ['Procure antes, para não repetir.', 'Toque em "Cadastrar", escreva o nome e salve.'] },
+      { como: 'Dizer quem atende, cuidar das glebas ou tirar um relatório', passos: ['Abra a ficha do lugar.', 'Toque em "Operador", "Glebas" ou "Relatório".'] },
     ],
+    dica: 'Só dá para excluir um lugar vazio, sem produtores, atendimentos nem entregas.',
   },
   '/associacoes': {
     nome: 'Associações', paraQue: 'Acompanha a documentação, as máquinas cedidas e os atendimentos das associações rurais.',
@@ -260,7 +264,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];

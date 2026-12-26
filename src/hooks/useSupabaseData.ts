@@ -197,6 +197,7 @@ export function useCreateSettlement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Assentamento criado!' });
     },
     onError: (error: Error) => {
@@ -235,6 +236,7 @@ export function useCreateGleba() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['glebas'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Gleba criada!' });
     },
     onError: (error: Error) => {
@@ -259,6 +261,7 @@ export function useUpdateGleba() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['glebas'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Gleba atualizada!' });
     },
     onError: (error: Error) => {
@@ -277,6 +280,7 @@ export function useDeleteGleba() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['glebas'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Gleba removida!' });
     },
     onError: (error: Error) => {
@@ -302,6 +306,7 @@ export function useUpdateSettlement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Assentamento atualizado!' });
     },
     onError: (error: Error) => {
@@ -321,6 +326,7 @@ export function useDeleteSettlement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       // M-08: invalidar caches que fazem join com settlements
       queryClient.invalidateQueries({ queryKey: ['locations'] });
       queryClient.invalidateQueries({ queryKey: ['producers'] });
@@ -1203,6 +1209,7 @@ export function useRemoveOperatorSettlement() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['operator_settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Operador tirado do assentamento', description: 'Os atendimentos que já estão no nome dele continuam com ele.' });
     },
     onError: (error: Error) => {
@@ -1221,7 +1228,10 @@ export function useAddOperatorSettlement() {
         .upsert({ operator_id: operatorId, settlement_id: settlementId }, { onConflict: 'operator_id,settlement_id', ignoreDuplicates: true });
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['operator_settlements'] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['operator_settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
+    },
     onError: (error: Error) => {
       toast({ title: 'O atendimento foi salvo, mas o lugar não foi incluído no cadastro do operador', description: friendlyDbError(error), variant: 'destructive' });
     },
@@ -2724,6 +2734,7 @@ export function useSalvarPosicaoAssentamento() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['demanda_assentamento'] });
       queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Posição do assentamento salva' });
     },
     onError: (error: Error) => {

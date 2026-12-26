@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import {
   Dialog,
   DialogContent,
@@ -26,6 +27,7 @@ export function GlebasManagerDialog({ open, onOpenChange, settlement }: GlebasMa
   const [newName, setNewName] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
+  const [excluir, setExcluir] = useState<{ id: string; name: string } | null>(null);
 
   if (!settlement) return null;
 
@@ -98,10 +100,10 @@ export function GlebasManagerDialog({ open, onOpenChange, settlement }: GlebasMa
                         if (e.key === 'Escape') setEditingId(null);
                       }}
                     />
-                    <Button size="icon" variant="ghost" className="h-8 w-8 text-success" onClick={handleSaveEdit}>
+                    <Button size="icon" variant="ghost" className="h-11 w-11 text-success" aria-label="Salvar o nome" onClick={handleSaveEdit}>
                       <Check className="h-4 w-4" />
                     </Button>
-                    <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditingId(null)}>
+                    <Button size="icon" variant="ghost" className="h-11 w-11" aria-label="Cancelar" onClick={() => setEditingId(null)}>
                       <X className="h-4 w-4" />
                     </Button>
                   </>
@@ -110,15 +112,17 @@ export function GlebasManagerDialog({ open, onOpenChange, settlement }: GlebasMa
                     <Layers className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     <span className="flex-1 text-sm font-medium truncate">{g.name}</span>
                     <Button
-                      size="icon" variant="ghost" className="h-8 w-8"
+                      size="icon" variant="ghost" className="h-11 w-11"
+                      aria-label={`Mudar o nome da gleba ${g.name}`}
                       onClick={() => { setEditingId(g.id); setEditingName(g.name); }}
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <Button
                       size="icon" variant="ghost"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
-                      onClick={() => deleteGleba.mutate(g.id)}
+                      className="h-11 w-11 text-destructive hover:text-destructive"
+                      aria-label={`Excluir a gleba ${g.name}`}
+                      onClick={() => setExcluir(g)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -128,6 +132,15 @@ export function GlebasManagerDialog({ open, onOpenChange, settlement }: GlebasMa
             ))
           )}
         </div>
+        <ConfirmDialog
+          open={!!excluir}
+          onOpenChange={(o) => !o && setExcluir(null)}
+          title={`Excluir a gleba ${excluir?.name ?? ''}?`}
+          description="Os produtores dela continuam no assentamento, mas ficam sem gleba. Operadores ligados só a ela perdem essa ligação. Não dá para desfazer."
+          confirmLabel="Excluir"
+          variant="destructive"
+          onConfirm={() => { if (excluir) deleteGleba.mutate(excluir.id); setExcluir(null); }}
+        />
       </DialogContent>
     </Dialog>
   );

@@ -312,7 +312,7 @@ export default function ServicesPage() {
   };
   const ITEMS_PER_PAGE = listaAntiga ? 10 : 20;
   // Quem chega por um link já filtrado (Painel, Análises) vê todos os abertos daquele filtro.
-  const [grupo, setGrupo] = useState<GrupoEspera>(statusParam || searchParams.get('category') || searchParams.get('detail') || searchParams.get('operador') ? '' : 'pagos');
+  const [grupo, setGrupo] = useState<GrupoEspera>(searchParams.get('grupo') === 'todos' || statusParam || searchParams.get('category') || searchParams.get('detail') || searchParams.get('operador') ? '' : 'pagos');
   const [operatorFilter, setOperatorFilter] = useState<string>(searchParams.get('operador') || 'all');
   const [damFilter, setDamFilter] = useState<'all' | 'paid' | 'pending' | 'comunicado'>('all');
   const [currentPage, setCurrentPage] = useState(1);
