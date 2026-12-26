@@ -165,12 +165,34 @@ try {
   ok(await ve(pa.getByRole('button', { name: /Excluir 1 selecionado/ })), 'Produtores (tela antiga): selecionar todos marca só os do filtro');
   await pa.getByRole('button', { name: 'Usar Produtores novo' }).click();
   ok(await ve(pa.getByLabel('Quem você procura?')), 'Produtores: ida e volta à tela antiga');
-  // Entregas: o formulário só abre com o cadastro de produtores carregado.
+  // Entregas: lote novo, entrega nova nele e o caminho até marcar como entregue.
   await pa.goto(`${BASE}/deliveries`);
-  await pa.getByRole('button', { name: 'Nova Entrega' }).first().click({ timeout: 20000 });
-  await pa.getByRole('dialog').getByRole('combobox').first().click({ timeout: 20000 });
-  ok(await pa.getByText('Produtor Fora E2E').last().isVisible().catch(() => false), 'Entregas: Nova Entrega abre com o cadastro de produtores');
-  await pa.keyboard.press('Escape');
+  await pa.getByRole('button', { name: 'Novo lote' }).click({ timeout: 20000 });
+  const lo = pa.getByRole('dialog');
+  await lo.getByLabel('O que será entregue').selectOption({ label: 'Entrega Alevinos E2E' });
+  await lo.getByLabel('Nome do lote').fill('Lote E2E');
+  await lo.getByLabel('Quantidade').fill('100');
+  await lo.getByRole('button', { name: 'Cadastrar lote' }).click();
+  ok(await ve(pa.getByRole('heading', { name: 'Lote E2E' })), 'Entregas: lote cadastrado abre por dentro');
+  await pa.getByRole('button', { name: 'Entregar deste lote' }).click();
+  const en = pa.getByRole('dialog');
+  await en.getByLabel('Quem vai receber').fill('fora e2e', { timeout: 20000 });
+  await en.getByRole('button', { name: /Produtor Fora E2E/i }).click();
+  await en.getByLabel('Quantidade').fill('101');
+  await en.getByRole('button', { name: 'Cadastrar entrega' }).click();
+  ok(await ve(pa.getByText(/Estoque insuficiente/).first()) && await en.isVisible(), 'Entregas: acima do estoque é recusado e o formulário continua aberto');
+  await en.getByLabel('Quantidade').fill('30');
+  await en.getByRole('button', { name: 'Cadastrar entrega' }).click();
+  await pa.getByRole('button', { name: 'Marcar como entregue' }).click({ timeout: 20000 });
+  await pa.getByRole('button', { name: 'Confirmar entrega' }).click();
+  ok(await ve(pa.getByText('Entregue em')), 'Entregas: marcada como entregue');
+  // Editar sem mexer em nada não pode tirar o lote.
+  await pa.getByRole('button', { name: 'Editar', exact: true }).click();
+  await ve(pa.getByRole('dialog').getByLabel('Quantidade'));
+  await pa.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click();
+  await pa.getByRole('dialog').waitFor({ state: 'hidden', timeout: 20000 });
+  await pa.goto(`${BASE}/deliveries`);
+  ok(await ve(pa.getByText('30 de 100 alevinos')), 'Entregas: depois de editar, o estoque do lote continua certo');
   // Análises → Mapa da demanda: marcar a posição do assentamento com um clique.
   await pa.goto(`${BASE}/analytics`);
   await pa.getByText('Mapa da demanda').first().click();
@@ -220,11 +242,12 @@ try {
 
   // ─── Entregas: anexar o termo de entrega que estava faltando ─────────────
   await pa.goto(`${BASE}/deliveries`);
-  await pa.getByRole('tab', { name: /Realizadas/ }).click();
-  await pa.getByText('Entrega Alevinos E2E').first().waitFor({ timeout: 30000 }).catch(() => {});
-  ok(await pa.getByText('1 sem termo').first().isVisible().catch(() => false), 'Entregas: resumo aponta a entrega sem termo');
-  await pa.getByText('Entrega Alevinos E2E').first().click();
-  await pa.getByRole('button', { name: /Sem termo de entrega/ }).first().click();
+  await pa.getByRole('button', { name: 'Métricas' }).click({ timeout: 20000 });
+  ok(await ve(pa.getByText('A quem as entregas já chegaram')), 'Entregas: as métricas aparecem');
+  await pa.getByRole('button', { name: 'Lista', exact: true }).click();
+  ok(await ve(pa.getByText(/^2 entregas para/)), 'Entregas: a lista traz as duas');
+  await pa.getByRole('button', { name: /10 alevinos/ }).click();
+  await pa.getByRole('button', { name: 'Anexar o termo assinado' }).click({ timeout: 20000 });
   const dlgT = pa.getByRole('dialog').filter({ hasText: 'Termo de entrega' });
   await dlgT.waitFor({ timeout: 15000 });
   await dlgT.locator('input[type=file]').setInputFiles({ name: 'termo-e2e.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 termo e2e %%EOF') });
@@ -236,10 +259,14 @@ try {
     await pa.waitForTimeout(600);
   }
   console.log('  janelas abertas após fechar o termo:', await pa.getByRole('dialog').count());
-  await pa.getByText('Termo de entrega anexado').first().waitFor({ timeout: 15000 }).catch(() => {});
-  const cardTermo = await pa.getByText('Termo de entrega anexado').first().isVisible().catch(() => false);
+  const cardTermo = await ve(pa.getByText('1 arquivo anexado').first());
   if (!cardTermo) console.log('  textos com "termo":', JSON.stringify((await pa.locator('body').innerText()).split('\n').filter((l) => /termo/i.test(l))));
-  ok(cardTermo, 'Entregas: card mostra o termo anexado');
+  ok(cardTermo, 'Entregas: a entrega mostra o termo anexado');
+  await pa.goto(`${BASE}/deliveries`);
+  await pa.getByRole('button', { name: 'Mais opções' }).click({ timeout: 20000 });
+  await pa.getByRole('menuitem', { name: 'Usar Entregas antiga' }).click();
+  await pa.getByRole('button', { name: 'Usar Entregas nova' }).click({ timeout: 20000 });
+  ok(await ve(pa.getByText('Falta entregar').first()), 'Entregas: ida e volta à tela antiga');
 
   // ─── Frotas: cadastro de veículo com dados técnicos ──────────────────────
   await pa.goto(`${BASE}/frota`);
