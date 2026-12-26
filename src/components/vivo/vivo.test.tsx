@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { BarrasDosMeses, NumeroVivo, PlacaNumero, useNovos } from '.';
+import { BarrasDosMeses, Destaque, DestaqueNumero, NumeroVivo, useNovos } from '.';
 
 describe('movimento das telas', () => {
   it('o número que gira continua legível por inteiro e mostra os algarismos certos', async () => {
@@ -12,10 +12,13 @@ describe('movimento das telas', () => {
     rerender(<NumeroVivo texto="R$ 14.969,45" />);
     expect(giros()).toBe('1496945');
   });
-  it('a plaquinha guarda o número certo como texto, também com o movimento desligado', () => {
-    const { container, rerender } = render(<PlacaNumero texto="38" />);
-    rerender(<PlacaNumero texto="39" />);
-    expect(container.querySelector('[data-numero]')?.textContent).toBe('39');
+  it('o cartão principal mostra o número certo e a luz dá outra volta só quando ele muda', () => {
+    const cartao = (n: string) => <Destaque valor={n}><DestaqueNumero texto={n} legenda="atendimentos" /></Destaque>;
+    const { container, rerender } = render(cartao('38'));
+    const luz = container.querySelector('.vivo-contorno');
+    rerender(cartao('38')); expect(container.querySelector('.vivo-contorno')).toBe(luz);
+    rerender(cartao('39')); expect(container.querySelector('.vivo-contorno')).not.toBe(luz);
+    expect(container.querySelector('[data-numero] .sr-only')?.textContent).toBe('39'); expect(screen.getByText('atendimentos')).toBeInTheDocument();
   });
   it('mês que ainda não chegou não pode ser escolhido', () => {
     const escolher = vi.fn();

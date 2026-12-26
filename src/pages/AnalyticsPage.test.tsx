@@ -25,7 +25,7 @@ const abrir = (busca = '?ano=2025') => render(<QueryClientProvider client={new Q
 describe('Análises', () => {
   beforeEach(() => { localStorage.clear(); responde({ data: dados, error: null }); });
 
-  it('mostra as três placas e só divide por mês ou serviço', async () => {
+  it('mostra os três cartões e só divide por mês ou serviço', async () => {
     abrir();
     for (const n of ['Patrulha Mecanizada', 'Entregas', 'Logística de Calcário']) expect(await screen.findByRole('button', { name: n })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Dividir' })).getAllByRole('button').map((b) => b.textContent)).toEqual(['Mês', 'Serviço']);

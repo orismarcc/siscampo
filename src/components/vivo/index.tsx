@@ -26,7 +26,7 @@ export function NumeroVivo({ texto, className }: { texto: string; className?: st
   );
 }
 
-export { Placa, PlacaLinha, PlacaNumero } from './Placa';
+export { Composicao, Destaque, DestaqueLinha, DestaqueNumero, DestaqueTraco } from './Destaque';
 export { Bloco, Casas, Contorno, useVisto } from './Bloco';
 
 export interface BarraDoMes { id: number; nome: string; valor: number; rotulo: ReactNode; descricao: string; futuro?: boolean }
