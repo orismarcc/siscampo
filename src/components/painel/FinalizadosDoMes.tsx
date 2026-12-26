@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarrasDosMeses, Placa, PlacaLinha, PlacaNumero } from '@/components/vivo';
+import { BarrasDosMeses, Destaque, DestaqueLinha, DestaqueNumero, DestaqueTraco } from '@/components/vivo';
 import { MESES, mesEmDestaque } from '@/lib/painel';
 
 /** Finalizados do mês, com o ano inteiro ao lado. Tocar em um mês mostra o número dele. */
@@ -14,14 +15,13 @@ export function FinalizadosDoMes({ ano, anos, meses, mudarAno }: { ano: number; 
 
   return (
     <section aria-label="Atendimentos finalizados" className="gap-6 space-y-4 sm:flex sm:items-stretch sm:space-y-0">
-      <Placa cor="folha" valor={total} className="sm:w-72 sm:shrink-0">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[26px] font-bold leading-[1.1] tracking-tight">{meses[mes] === 1 ? 'Finalizado' : 'Finalizados'} em {MESES[mes]}</h2>
-          <PlacaNumero texto={String(meses[mes])} className="text-[38px]" />
-        </div>
-        <dl className="mt-3"><PlacaLinha nome="No ano">{total}</PlacaLinha></dl>
-        <Link to="/services?tab=archived" className="-mb-2 inline-flex min-h-11 items-center self-start rounded text-[15px] font-semibold underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-current">Ver os finalizados</Link>
-      </Placa>
+      <Destaque valor={`${ano}/${mes}/${meses[mes]}`} className="sm:w-72 sm:shrink-0">
+        <h2 className="text-[19px] font-bold leading-tight tracking-tight sm:text-[21px]">{meses[mes] === 1 ? 'Finalizado' : 'Finalizados'} em {MESES[mes]}</h2>
+        <DestaqueNumero texto={String(meses[mes])} legenda={meses[mes] === 1 ? 'atendimento' : 'atendimentos'} />
+        <DestaqueTraco />
+        <dl><DestaqueLinha nome="No ano">{total}</DestaqueLinha></dl>
+        <Link to="/services?tab=archived" className="-mx-4 -mb-2 mt-auto flex min-h-12 items-center gap-1 rounded-b-[13px] border-t px-4 font-bold text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring sm:-mx-5 sm:px-5">Ver os finalizados<ChevronRight aria-hidden className="vivo-gesto gesto-anda h-5 w-5" /></Link>
+      </Destaque>
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {anos.length > 1 && (
           <Select value={String(ano)} onValueChange={(v) => mudarAno(Number(v))}>

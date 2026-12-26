@@ -37,7 +37,7 @@ const AJUDA: Record<string, AjudaDaPagina> = {
   '/analytics': {
     nome: 'Análises', paraQue: 'Mostra o que foi feito no ano: serviços, horas, hectares, diesel, entregas e calcário, sempre ao lado do ano anterior.',
     tarefas: [
-      { como: 'Ver os detalhes de um número', passos: ['Toque em uma placa, um mês, um assentamento, uma pessoa ou um quadradinho.', 'Abre uma janela com os totais e as listas.', 'Para ver um por um, toque em "Ver os atendimentos" ou "Ver as entregas".'] },
+      { como: 'Ver os detalhes de um número', passos: ['Toque em um cartão, um mês, um assentamento, uma pessoa ou um quadradinho.', 'Abre uma janela com os totais e as listas.', 'Para ver um por um, toque em "Ver os atendimentos" ou "Ver as entregas".'] },
       { como: 'Trocar o que o gráfico mostra', passos: ['Em "Mostrar", escolha serviços, horas, hectares ou diesel.', 'Em "Dividir", escolha por mês ou por serviço.'] },
       { como: 'Olhar só um lugar, um serviço ou uma pessoa', passos: ['Toque no item e depois em "Filtrar a página por isto".', 'Os filtros ligados aparecem no topo. Toque em um deles para tirar.'] },
       { como: 'Levar para uma reunião', passos: ['Deixe na tela o ano e os filtros que você quer.', 'Toque em "Relatório" e escolha o modelo.', 'O PDF sai com o que está escolhido na tela.'] },

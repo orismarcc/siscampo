@@ -1,23 +1,10 @@
-/* Movimento das telas: placa de estrada, números que giram e barras.
+/* Movimento das telas: cartão principal, números que giram e barras.
    Quem desligou as animações no aparelho vê tudo parado. */
-/* A placa de estrada: --c é a chapa, --o o que vai escrito nela. */
-.placa { color: var(--o); }
-.placa-verde { --c: #1f5a2b; --o: #fff; --luz: #fff1c2; }
-/* Verde principal do sistema (o mesmo dos botões): finalizados e análises. */
-.placa-folha { --c: hsl(var(--primary)); --o: #fff; --luz: #ffe08a; }
-.placa-terra { --c: #74401f; --o: #fff; --luz: #ffd88a; }
-.placa-face { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.placa-face path { fill: none; stroke: var(--o); stroke-width: 2.5; }
-.placa-face .chapa { fill: var(--c); stroke: none; }
-.placa-face .luz { stroke: var(--luz); stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 11 89; }
-.placa-numero { position: relative; display: inline-block; flex: none; border-radius: 7px; background: #fff; padding: 7px 12px; color: #17202a; font-weight: 800; line-height: 1; letter-spacing: -.03em; white-space: nowrap; perspective: 500px; }
-.lamina { position: absolute; top: 0; bottom: 0; transform-style: preserve-3d; }
-.lamina > span { position: absolute; inset: 0; overflow: hidden; background: #fff; backface-visibility: hidden; }
-.lamina > span + span { transform: rotateY(180deg); }
-.lamina > span > span { position: absolute; top: 7px; }
-.placa-linha { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
-.placa-linha::before { content: ''; order: 1; flex: 1; min-width: 16px; border-bottom: 2px dotted currentColor; opacity: .6; }
-.placa-linha dd { order: 2; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Cartão principal: a luz anda em cima do contorno. Os tons das partes vão do mais forte ao mais claro. */
+.vivo-destaque > .vivo-contorno { inset: -2.5px; padding: 3px; }
+.vivo-parte { flex: 0 1 0; min-width: 5px; transform-origin: left; }
+.parte-0 { background: #2f5c29; } .parte-1 { background: #4f9a43; } .parte-2 { background: #86bd7c; } .parte-3 { background: #b7d8b1; } .parte-4 { background: #c3cbd4; }
+.dark .parte-0 { background: #3f8c35; } .dark .parte-1 { background: #63b356; } .dark .parte-2 { background: #97cd8d; } .dark .parte-3 { background: #cbe6c6; } .dark .parte-4 { background: #8a95a3; }
 .vivo-n { display: inline-flex; line-height: 1.2; }
 .vivo-n > span { display: inline-block; height: 1.2em; white-space: pre; }
 .vivo-n > .r { overflow: hidden; }
@@ -61,8 +48,7 @@
   .vivo-contorno.sempre { opacity: 1; animation: vivo-giro 3.6s linear infinite; }
   .vivo-bloco { transition: opacity .5s, transform .55s cubic-bezier(.2, .8, .2, 1); }
   .vivo-bloco[data-visto='false'] { opacity: 0; transform: translateY(22px); }
-  .placa-face .luz { animation: vivo-volta 8s linear infinite; }
-  .lamina { animation: placa-vira .85s cubic-bezier(.5, 0, .3, 1) both; animation-delay: calc(var(--k) * 45ms); }
+  .vivo-parte { animation: vivo-cresce .7s cubic-bezier(.2, .8, .2, 1) backwards; }
   .vivo-n > .r > span { transition: transform .9s cubic-bezier(.2, .9, .25, 1); transition-delay: calc(var(--k) * 35ms); }
   .vivo-linha::after { transition: opacity .2s; }
   .vivo-entra { animation: vivo-sobe .4s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(min(var(--i, 0), 12) * 40ms); }
@@ -77,8 +63,7 @@
 }
 @keyframes vivo-contorno { 0% { --volta: 0deg; opacity: 0; } 15%, 75% { opacity: 1; } 100% { --volta: 360deg; opacity: 0; } }
 @keyframes vivo-giro { to { --volta: 360deg; } }
-@keyframes vivo-volta { to { stroke-dashoffset: -100; } }
-@keyframes placa-vira { to { transform: rotateY(-180deg); } }
+@keyframes vivo-cresce { from { transform: scaleX(0); } }
 @keyframes vivo-sobe { from { opacity: 0; transform: translateY(12px); } }
 @keyframes vivo-seiva { 60%, 100% { transform: translateY(-100%); } }
 @keyframes vivo-brilho { 22%, 100% { transform: translateX(110%); } }

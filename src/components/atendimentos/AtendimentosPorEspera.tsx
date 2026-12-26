@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Placa, PlacaLinha, PlacaNumero, useMoldura } from '@/components/vivo';
+import { Destaque, DestaqueLinha, DestaqueNumero, DestaqueTraco, useMoldura } from '@/components/vivo';
 import { jaPagou } from '@/lib/damUtils';
 import { cn } from '@/lib/utils';
 import { diasDeEspera, GRUPOS, type GrupoEspera } from '@/lib/espera';
@@ -76,30 +76,33 @@ export function AtendimentosPorEspera(p: {
   );
 
   const novo = (
-    <Button size="lg" className={cn('hidden h-12 shrink-0 sm:inline-flex', ativa && 'bg-white text-[#74401f] hover:bg-white/90')} onClick={p.novo}>
+    <Button size="lg" className="hidden h-12 shrink-0 sm:inline-flex" onClick={p.novo}>
       {p.abrindoNovo ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Plus className="mr-2 h-5 w-5" />}Novo atendimento
     </Button>
   );
 
   return (
     <div className="space-y-4 pb-20 sm:pb-0">
-      {/* Só a fila ganha a placa: em Finalizados, as abas e os cartões por serviço já dizem tudo. */}
+      {/* Só a fila ganha o cartão principal: em Finalizados, as abas e os cartões por serviço já dizem tudo. */}
       {ativa ? (
-        <Placa cor="terra" seta>
-          <div className="flex items-center gap-x-6 gap-y-3">
-            <div className="flex min-w-0 flex-1 items-center justify-between gap-4 sm:justify-start sm:gap-5">
-              <h1 className="text-[25px] font-bold leading-[1.1] tracking-tight sm:text-[32px]">{titulo}</h1>
-              {!!grupos?.pagos && <PlacaNumero oculto texto={String(grupos.pagos)} className="text-[34px] sm:text-[40px]" />}
+        <Destaque valor={grupos?.pagos}>
+          <div className="flex items-start justify-between gap-6">
+            <div className="min-w-0">
+              <h1 className="text-[19px] font-bold leading-tight tracking-tight sm:text-[21px]">{titulo}</h1>
+              {!!grupos?.pagos && <DestaqueNumero oculto texto={String(grupos.pagos)} />}
             </div>
             {novo}
           </div>
           {!!grupos?.pagos && (
-            <dl className="mt-3 sm:max-w-md">
-              <PlacaLinha nome="Espera mais longa">{espera?.maior ?? 0} {espera?.maior === 1 ? 'dia' : 'dias'}</PlacaLinha>
-              {semQuemAtenda > 0 && <PlacaLinha nome="Sem operador para atender">{semQuemAtenda}</PlacaLinha>}
-            </dl>
+            <>
+              <DestaqueTraco />
+              <dl className="sm:max-w-md">
+                <DestaqueLinha nome="Espera mais longa">{espera?.maior ?? 0} {espera?.maior === 1 ? 'dia' : 'dias'}</DestaqueLinha>
+                {semQuemAtenda > 0 && <DestaqueLinha nome="Sem operador para atender">{semQuemAtenda}</DestaqueLinha>}
+              </dl>
+            </>
           )}
-        </Placa>
+        </Destaque>
       ) : <header className="flex min-h-12 items-center gap-4"><h1 className="flex-1 text-2xl font-bold leading-tight tracking-tight sm:text-[28px]">{titulo}</h1>{novo}</header>}
 
       <div className="flex flex-wrap gap-2">

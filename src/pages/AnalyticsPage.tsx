@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Bloco, Casas, NumeroVivo, Placa, PlacaLinha, PlacaNumero, semMovimento, useMoldura } from '@/components/vivo';
+import { Bloco, Casas, Composicao, Destaque, DestaqueLinha, DestaqueNumero, DestaqueTraco, NumeroVivo, semMovimento, useMoldura } from '@/components/vivo';
 import { useAnalises } from '@/hooks/useAnalises';
 import { usePainelAoVivo } from '@/hooks/usePainel';
 import {
@@ -28,7 +28,7 @@ const AnalisesAntiga = telaSobDemanda(() => import('@/pages/AnalisesAntiga') as 
 const Economia = lazy(() => import('@/components/analytics/EconomiaProdutorCard').then((m) => ({ default: m.EconomiaProdutorCard })));
 const VISUAL = 'siscampo:analises';
 const CATEGORIAS: Record<string, string> = { ...Object.fromEntries(DEMAND_CATEGORIES.map((c) => [c.value, c.label])), [CALCARIO]: 'Logística de Calcário', '': 'Outros serviços' };
-const OPERACOES: [string, string][] = [['grade', 'Grade'], ['pc', 'PC'], ['pa_carregadeira', 'Pá Carregadeira'], ['rocadeira', 'Roçadeira']];
+const OPERACOES: [string, string][] = [['pc', 'PC'], ['grade', 'Grade'], ['pa_carregadeira', 'Pá Carregadeira'], ['rocadeira', 'Roçadeira']];
 
 const CASA = 'an-aperta flex min-h-[68px] items-center gap-2 px-4 py-2.5 text-left text-[15px] leading-snug transition-colors hover:!bg-[color:var(--an-suave)]';
 const GASTO = 'an-aperta px-4 py-3.5 text-left transition-colors enabled:hover:!bg-[color:var(--an-suave)]';
@@ -49,20 +49,19 @@ function Escolha<T extends string>({ nome, opcoes, valor, mudar }: { nome: strin
   );
 }
 
-function PlacaDoAno({ titulo, legenda, numero, valor, fora, tocar, children }: { titulo: string; legenda: string; numero: string; valor: number; fora?: boolean; tocar: (de: HTMLElement) => void; children: ReactNode }) {
+function CartaoDoAno({ titulo, legenda, numero, valor, fora, partes, tocar, children }: { titulo: string; legenda: string; numero: string; valor: number; fora?: boolean; partes?: number[]; tocar: (de: HTMLElement) => void; children: ReactNode }) {
   return (
-    <div className={cn('an-placa relative transition-opacity', fora && 'opacity-45')}>
-      <Placa cor="folha" valor={valor} className="h-full">
-        <div className="flex min-h-12 items-center justify-between gap-3">
-          <h2 className="text-[19px] font-bold leading-[1.15]">
-            {/* O botão cobre a placa toda. */}
-            <button type="button" disabled={fora} onClick={(e) => tocar(e.currentTarget.closest<HTMLElement>('.an-placa')!)} className="text-left after:absolute after:inset-0 after:rounded-xl focus-visible:!outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-[hsl(38_92%_45%)]">{titulo}</button>
-            <span className="mt-0.5 block text-sm font-normal">{legenda}</span>
-          </h2>
-          <PlacaNumero texto={fora ? '–' : numero} className="text-[30px]" />
-        </div>
-        <dl className="mt-3 space-y-0.5">{children}</dl>
-      </Placa>
+    <div className={cn('an-cartao relative transition-opacity', fora && 'opacity-45')}>
+      <Destaque valor={valor} className="h-full">
+        <h2 className="text-[19px] font-bold leading-tight">
+          {/* O botão cobre o cartão todo. */}
+          <button type="button" disabled={fora} onClick={(e) => tocar(e.currentTarget.closest<HTMLElement>('.an-cartao')!)} className="text-left after:absolute after:-inset-[2.5px] after:z-[3] after:rounded-2xl focus-visible:!outline-none focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-[hsl(38_92%_45%)]">{titulo}</button>
+        </h2>
+        <DestaqueNumero texto={fora ? '–' : numero} legenda={legenda} />
+        {partes && !fora && partes.some((n) => n > 0) ? <Composicao partes={partes.map((n, cor) => ({ cor, valor: n }))} /> : <DestaqueTraco />}
+        <dl className="mb-2">{children}</dl>
+        <span aria-hidden className={cn('-mx-4 -mb-2 mt-auto flex min-h-12 items-center gap-1 border-t px-4 font-bold text-primary sm:-mx-5 sm:px-5', fora && 'invisible')}>Ver detalhes<ChevronRight className="vivo-gesto gesto-anda h-5 w-5" /></span>
+      </Destaque>
     </div>
   );
 }
@@ -169,22 +168,22 @@ function Analises({ usarAntiga }: { usarAntiga: () => void }) {
 
       <div className={cn('transition-opacity', isPlaceholderData && 'opacity-60')} aria-busy={isPlaceholderData}>
         <div className="grid gap-3 md:grid-cols-3">
-          <PlacaDoAno titulo="Patrulha Mecanizada" legenda="serviços feitos" numero={inteiro(pat.length)} valor={pat.length} fora={!patVale}
+          <CartaoDoAno titulo="Patrulha Mecanizada" legenda="serviços feitos" numero={inteiro(pat.length)} valor={pat.length} fora={!patVale} partes={[...porOp.map((x) => x[1]), outros]}
             tocar={(o) => abrir({ tipo: 'servicos', extra: filtro.tipo ? {} : { categoria: PATRULHA }, medida: 'n', titulo: 'Patrulha Mecanizada' }, o)}>
-            {porOp.map(([nome, n]) => <PlacaLinha key={nome} nome={nome}>{patVale ? inteiro(n) : '–'}</PlacaLinha>)}
-            {outros > 0 && <PlacaLinha nome="Outros">{inteiro(outros)}</PlacaLinha>}
-          </PlacaDoAno>
-          <PlacaDoAno titulo="Entregas" legenda={e && produtores(e) === 1 ? 'produtor atendido' : 'produtores atendidos'} numero={inteiro(e ? produtores(e) : 0)} valor={e ? produtores(e) : 0} fora={!e} tocar={(o) => abrir({ tipo: 'entregas' }, o)}>
-            <PlacaLinha nome="Entregas realizadas">{e ? inteiro(contaEntregas(e)) : '–'}</PlacaLinha>
-            <PlacaLinha nome="Itens entregues">{e ? inteiro(e.reduce((t, x) => t + x.q, 0)) : '–'}</PlacaLinha>
-            <div className="hidden space-y-0.5 md:block">{base.entregues.some((x) => x.ano === ano - 1) && <PlacaLinha nome={`Produtores em ${ano - 1}`}>{e ? inteiro(produtores(filtrarEntregues(base.entregues, ano - 1, filtro))) : '–'}</PlacaLinha>}{filtro.mes === undefined && <PlacaLinha nome="Entregas por mês, em média">{e ? porMesTxt(contaEntregas(e)) : '–'}</PlacaLinha>}</div>
-          </PlacaDoAno>
-          <PlacaDoAno titulo="Logística de Calcário" legenda={produtores(cal) === 1 ? 'produtor atendido' : 'produtores atendidos'} numero={inteiro(produtores(cal))} valor={produtores(cal)} fora={!calVale}
+            {porOp.map(([nome, n], i) => <DestaqueLinha key={nome} nome={nome} cor={i}>{patVale ? inteiro(n) : '–'}</DestaqueLinha>)}
+            {outros > 0 && <DestaqueLinha nome="Outros" cor={porOp.length}>{inteiro(outros)}</DestaqueLinha>}
+          </CartaoDoAno>
+          <CartaoDoAno titulo="Entregas" legenda={e && produtores(e) === 1 ? 'produtor atendido' : 'produtores atendidos'} numero={inteiro(e ? produtores(e) : 0)} valor={e ? produtores(e) : 0} fora={!e} tocar={(o) => abrir({ tipo: 'entregas' }, o)}>
+            <DestaqueLinha nome="Entregas realizadas">{e ? inteiro(contaEntregas(e)) : '–'}</DestaqueLinha>
+            <DestaqueLinha nome="Itens entregues">{e ? inteiro(e.reduce((t, x) => t + x.q, 0)) : '–'}</DestaqueLinha>
+            <div className="hidden border-t md:[&:not(:empty)]:block">{base.entregues.some((x) => x.ano === ano - 1) && <DestaqueLinha nome={`Produtores em ${ano - 1}`}>{e ? inteiro(produtores(filtrarEntregues(base.entregues, ano - 1, filtro))) : '–'}</DestaqueLinha>}{filtro.mes === undefined && <DestaqueLinha nome="Entregas por mês, em média">{e ? porMesTxt(contaEntregas(e)) : '–'}</DestaqueLinha>}</div>
+          </CartaoDoAno>
+          <CartaoDoAno titulo="Logística de Calcário" legenda={produtores(cal) === 1 ? 'produtor atendido' : 'produtores atendidos'} numero={inteiro(produtores(cal))} valor={produtores(cal)} fora={!calVale}
             tocar={(o) => abrir({ tipo: 'servicos', extra: filtro.tipo ? {} : { categoria: CALCARIO }, medida: 'n', titulo: 'Logística de Calcário' }, o)}>
-            <PlacaLinha nome="Toneladas distribuídas">{calVale ? `${quantia(soma(cal, 't'), 't')} t` : '–'}</PlacaLinha>
-            <PlacaLinha nome="Viagens feitas">{calVale ? inteiro(cal.length) : '–'}</PlacaLinha>
-            <div className="hidden space-y-0.5 md:block">{conta.temAntes && <PlacaLinha nome={`Produtores em ${ano - 1}`}>{calVale ? inteiro(produtores(categoria(CALCARIO, antes))) : '–'}</PlacaLinha>}{filtro.mes === undefined && <PlacaLinha nome="Viagens por mês, em média">{calVale ? porMesTxt(cal.length) : '–'}</PlacaLinha>}</div>
-          </PlacaDoAno>
+            <DestaqueLinha nome="Toneladas distribuídas">{calVale ? `${quantia(soma(cal, 't'), 't')} t` : '–'}</DestaqueLinha>
+            <DestaqueLinha nome="Viagens feitas">{calVale ? inteiro(cal.length) : '–'}</DestaqueLinha>
+            <div className="hidden border-t md:[&:not(:empty)]:block">{conta.temAntes && <DestaqueLinha nome={`Produtores em ${ano - 1}`}>{calVale ? inteiro(produtores(categoria(CALCARIO, antes))) : '–'}</DestaqueLinha>}{filtro.mes === undefined && <DestaqueLinha nome="Viagens por mês, em média">{calVale ? porMesTxt(cal.length) : '–'}</DestaqueLinha>}</div>
+          </CartaoDoAno>
         </div>
 
         {(restantes.length > 0 || !ligados.length) && <Casas className="mt-3">

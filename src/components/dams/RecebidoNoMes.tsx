@@ -1,5 +1,5 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { BarrasDosMeses, NumeroVivo, Placa, PlacaLinha, PlacaNumero } from '@/components/vivo';
+import { BarrasDosMeses, Destaque, DestaqueLinha, DestaqueNumero, DestaqueTraco, NumeroVivo } from '@/components/vivo';
 import type { MesDams } from '@/hooks/useDams';
 import { dinheiro, mesesDoGrafico, resumido } from '@/lib/dams';
 import { MESES } from '@/lib/painel';
@@ -16,19 +16,19 @@ export function RecebidoNoMes({ ano, anos, meses, mes, escolherMes, mudarAno }: 
 
   return (
     <section aria-label="Recebido em DAMs" className="gap-6 space-y-4 lg:flex lg:items-stretch lg:space-y-0">
-      <Placa cor="verde" valor={total} className="lg:w-[420px] lg:shrink-0">
+      <Destaque valor={total} className="lg:w-[420px] lg:shrink-0">
         <div className="flex min-h-11 items-center justify-between gap-3">
-          <h2 className="text-[26px] font-bold leading-[1.1] tracking-tight sm:text-[30px]">Total recebido em {ano}</h2>
+          <h2 className="text-[19px] font-bold leading-tight tracking-tight sm:text-[21px]">Total recebido em {ano}</h2>
           {anos.length > 1 && (
             <Select value={String(ano)} onValueChange={(v) => mudarAno(Number(v))}>
-              <SelectTrigger aria-label="Ano" className="h-11 w-24 shrink-0 border-transparent bg-card text-foreground"><SelectValue /></SelectTrigger>
+              <SelectTrigger aria-label="Ano" className="h-11 w-24 shrink-0 bg-card"><SelectValue /></SelectTrigger>
               <SelectContent>{anos.map((a) => <SelectItem key={a} value={String(a)}>{a}</SelectItem>)}</SelectContent>
             </Select>
           )}
         </div>
-        <p className="mt-2"><PlacaNumero texto={dinheiro(total)} className="text-[34px] sm:text-[40px]" /></p>
-        {noAno.devolvido > 0 && <dl className="mt-3"><PlacaLinha nome="Pagos">{dinheiro(noAno.pago)}</PlacaLinha><PlacaLinha nome="Devolvidos">{dinheiro(noAno.devolvido)}</PlacaLinha></dl>}
-      </Placa>
+        <DestaqueNumero texto={dinheiro(total)} legenda={noAno.devolvido > 0 ? 'pagos menos devolvidos' : undefined} className="text-[34px] sm:text-[40px]" />
+        {noAno.devolvido > 0 && <><DestaqueTraco /><dl><DestaqueLinha nome="Pagos">{dinheiro(noAno.pago)}</DestaqueLinha><DestaqueLinha nome="Devolvidos">{dinheiro(noAno.devolvido)}</DestaqueLinha></dl></>}
+      </Destaque>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-4 lg:pt-3">
         <div className="sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-3">
           <p className="text-[15px]">Recebido em {MESES[mes]}</p>

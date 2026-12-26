@@ -1,5 +1,5 @@
 /* Análises: colunas, listas com barra, quadro por mês e a janela de detalhes.
-   Verdes da paleta: o principal nas placas e botões, o do menu (113 45% 38%) nas barras. */
+   Verdes da paleta: o principal nos cartões e botões, o do menu (113 45% 38%) nas barras. */
 .an { --an-forte: hsl(113 45% 38%); --an-claro: hsl(113 32% 76%); --an-suave: hsl(113 30% 95%); --an-trilho: hsl(var(--muted)); --an-escuro: hsl(113 50% 27%); --an-antes: hsl(113 22% 84%); --an-antes-borda: hsl(113 18% 64%); }
 .an-cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 12px; }
 .an-cols > * + * { border-left: 1px solid hsl(var(--border)); }
@@ -77,8 +77,8 @@
   .an-ligados { transition: grid-template-rows .3s; }
   .an-quadro .cel, .an-quadro .vazio { animation: an-salta .35s cubic-bezier(.25, 1.3, .45, 1) backwards; animation-delay: calc(var(--i) * 28ms); }
   .an-quadro .cel { transition: background .4s, transform .15s; }
-  .an-placa, .an-aperta { transition: transform .15s; }
-  .an-placa:has(button:active), .an-aperta:active { transform: scale(.975); }
+  .an-cartao, .an-aperta { transition: transform .15s; }
+  .an-cartao:has(button:active), .an-aperta:active { transform: scale(.975); }
   .an-surge { animation: vivo-sobe .35s cubic-bezier(.2, .8, .2, 1) backwards; }
   .an-fundo[data-state='open'] { animation: an-aparece .2s; } .an-fundo[data-state='closed'] { animation: an-some .2s forwards; }
   .an-janela[data-state='closed'] { animation: an-sai .18s ease-in forwards; }
@@ -89,5 +89,3 @@
 @keyframes an-aparece { from { opacity: 0; } }
 @keyframes an-some { to { opacity: 0; } }
 @keyframes an-sai { to { opacity: 0; transform: translateY(40px) scale(.97); } }
-/* As três placas começam na mesma altura, mesmo quando uma tem menos linhas. */
-.an-placa .placa > div { justify-content: flex-start; }
