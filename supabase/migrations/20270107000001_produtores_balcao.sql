@@ -12,6 +12,8 @@ alter table public.producers add constraint producers_distribui_outro_ok check (
   distribui_outro is null or (coalesce('outro' = any (distribui), false) and char_length(distribui_outro) between 1 and 60));
 comment on column public.producers.distribui is 'Para onde o produtor distribui: mercados, feiras, pnae, consumo_proprio, outro.';
 comment on column public.producers.distribui_outro is 'Qual é o outro destino, quando "outro" está marcado.';
+-- Nesta tabela a leitura é liberada coluna por coluna, para o CPF ficar de fora.
+grant select (distribui, distribui_outro) on public.producers to authenticated;
 
 -- 2. Quem tem atendimento ou entrega não pode ser excluído: antes, tudo ia embora junto.
 --    Unificar continua igual, porque passa tudo para o outro cadastro antes de remover.

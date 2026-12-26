@@ -1,7 +1,7 @@
 -- Produtores: situação de cada um, para onde distribui e proteção do histórico (tudo fictício).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(42);
 insert into private.secrets (name, value) values ('cpf_encryption_key', 'chave-de-teste-ci') on conflict (name) do nothing;
 create temp table gente (q text primary key, id uuid, papel text, cargo text);
 insert into gente values ('pleno', '43000000-0000-0000-0000-0000000000a1', 'admin', 'Supervisor'), ('coord', '43000000-0000-0000-0000-0000000000a2', 'admin', 'Coordenador'),
@@ -34,6 +34,9 @@ insert into public.deliveries (producer_id, demand_type_id, settlement_id, quant
 values ('43000000-0000-0000-0003-000000000003', '43000000-0000-0000-0002-000000000003', '43000000-0000-0000-0001-000000000001', 5, 'completed', now());
 
 select ok(not has_function_privilege('anon', 'public.produtores_balcao(jsonb,integer,text)', 'execute'), 'sem login não consulta');
+select ok(has_column_privilege('authenticated', 'public.producers', 'distribui', 'select') and has_column_privilege('authenticated', 'public.producers', 'distribui_outro', 'select'), 'com login lê para onde distribui');
+select ok(not has_column_privilege('anon', 'public.producers', 'distribui', 'select'), 'sem login não lê');
+select ok(not has_column_privilege('authenticated', 'public.producers', 'cpf', 'select') and not has_column_privilege('authenticated', 'public.producers', 'cpf_encrypted', 'select'), 'o CPF continua bloqueado');
 select pg_temp.sou('mot'); set local role authenticated;
 select is((public.produtores_balcao()->'quadros'->>'todos')::int, 0, 'motorista não vê produtor nenhum');
 reset role; select pg_temp.sou('pleno'); set local role authenticated;
