@@ -14,6 +14,7 @@ import { ServiceForm } from '@/components/forms/ServiceForm';
 import { DEMAND_CATEGORIES } from '@/components/forms/DemandTypeForm';
 import { ComunicadoDamDialog, type ComunicadoSource } from '@/components/ComunicadoDamDialog';
 import { getUserColorClass } from '@/lib/userColors';
+import { soOQueMudou } from '@/lib/edicaoAtendimento';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CancelamentoRestituicaoDialog, type CancelamentoAlvo } from '@/components/CancelamentoRestituicaoDialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -531,8 +532,9 @@ export default function ServicesPage() {
     setFormOpen(false);
   };
 
-  const handleEdit = async (data: any) => {
-    if (!editingService) return;
+  // Devolve false quando o banco não gravou: a janela continua aberta com o que foi digitado.
+  const handleEdit = async (data: any): Promise<boolean> => {
+    if (!editingService) return false;
     const producer = producers.find(p => p.id === data.producerId);
 
     // Invariante: completed_at só existe quando status === 'completed'.
@@ -569,8 +571,8 @@ export default function ServicesPage() {
     }
 
     const extraProp = extraPropertyOf(data.propertyId);
-    updateService.mutate({
-      id: editingService.id,
+    const antes = editingService as unknown as Record<string, unknown>;
+    const mudou = soOQueMudou(antes, {
       producer_id: data.producerId,
       demand_type_id: data.demandTypeId,
       settlement_id: extraProp ? extraProp.settlement_id : (producer?.settlement_id || editingService.settlement_id),
@@ -609,9 +611,14 @@ export default function ServicesPage() {
       responsible_technician_id: data.responsibleTechnicianId && data.responsibleTechnicianId !== 'none' ? data.responsibleTechnicianId : null,
       ...((data.indicadoPor && data.indicadoPor !== 'none' ? data.indicadoPor : null) !== ((editingService as any).indicado_por ?? null)
         ? { indicado_por: data.indicadoPor && data.indicadoPor !== 'none' ? data.indicadoPor : null } : {}),
-    }, { onSuccess: () => incluirSePedido(data) });
+    });
+    if (Object.keys(mudou).length) {
+      try { await updateService.mutateAsync({ id: editingService.id, antes, ...mudou }); } catch { return false; /* aviso já exibido */ }
+    }
+    incluirSePedido(data);
     setEditingService(null);
     setFormOpen(false);
+    return true;
   };
 
   const handleDelete = () => {
@@ -699,7 +706,7 @@ export default function ServicesPage() {
 
   const openEditForm = (service: DbService) => {
     setDetailOpen(false);
-    setEditingService(service);
+    setEditingService({ ...service }); // cópia nova: reabrir sempre começa do que está gravado
     setFormOpen(true);
   };
 
@@ -769,6 +776,10 @@ export default function ServicesPage() {
       indicadoPor: (s as any).indicado_por || '',
     };
   };
+
+  // Só muda ao abrir outra edição. Se mudasse a cada atualização da página, o que foi digitado sumiria.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const servicoNoFormulario = useMemo(() => mapServiceForForm(editingService), [editingService]);
 
   const mappedProducers = producers.map((p: any) => ({
     id: p.id,
@@ -1806,7 +1817,7 @@ export default function ServicesPage() {
         onOpenChange={setFormOpen}
         isAdmin={isAdmin}
         damPrecisaRevisao={isCoordenador}
-        service={mapServiceForForm(editingService)}
+        service={servicoNoFormulario}
         producers={mappedProducers}
         settlements={mappedSettlements}
         locations={mappedLocations}

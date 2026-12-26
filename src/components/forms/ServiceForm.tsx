@@ -162,7 +162,8 @@ interface ServiceFormProps {
   producerProperties?: ProducerProperty[];
   /** Coordenador: marcar "DAM paga" manda para revisão em vez de confirmar. */
   damPrecisaRevisao?: boolean;
-  onSubmit: (data: ServiceFormData) => void;
+  /** Devolvendo false, a janela continua aberta com o que foi digitado. */
+  onSubmit: (data: ServiceFormData) => void | Promise<boolean | void>;
 }
 
 function ProducerCombobox({
@@ -563,7 +564,9 @@ export function ServiceForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedProducerId, watchedDemandTypeId, watchedPropertyId]);
 
-  const handleSubmit = (data: ServiceFormData) => {
+  const [gravando, setGravando] = useState(false);
+  const handleSubmit = async (data: ServiceFormData) => {
+    if (gravando) return;
     if (hasMultipleProperties && !data.propertyId) {
       form.setError('propertyId', { message: 'Selecione em qual propriedade será o atendimento' });
       return;
@@ -571,7 +574,10 @@ export function ServiceForm({
     // Sem propriedades adicionais, o atendimento é sempre na principal.
     if (!hasMultipleProperties) data = { ...data, propertyId: PRINCIPAL_PROPERTY };
     const incluirAssentamento = passarAAtender && foraDoCostume && !isImplementos && !isAssistenciaTecnica ? effectiveSettlementId : null;
-    onSubmit({ ...data, incluirAssentamento, damReceiptFile: damReceiptFile || null, limestoneOrderFile: limestoneOrderFile || null, loadingOrderFile: loadingOrderFile || null } as any);
+    setGravando(true);
+    let deu: boolean | void;
+    try { deu = await onSubmit({ ...data, incluirAssentamento, damReceiptFile: damReceiptFile || null, limestoneOrderFile: limestoneOrderFile || null, loadingOrderFile: loadingOrderFile || null } as any); } finally { setGravando(false); }
+    if (deu === false) return;
     form.reset();
     setDamReceiptFile(null);
     setLimestoneOrderFile(null);
@@ -1337,8 +1343,8 @@ export function ServiceForm({
               >
                 Cancelar
               </Button>
-              <Button type="submit">
-                {service ? 'Salvar' : 'Cadastrar'}
+              <Button type="submit" disabled={gravando}>
+                {gravando ? 'Salvando…' : service ? 'Salvar' : 'Cadastrar'}
               </Button>
             </div>
           </form>
