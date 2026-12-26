@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyDbError } from '@/lib/dbErrors';
+import { fetchAllRows } from '@/lib/fetchAll';
 
 export interface FuelUsageRow {
   id: string;
@@ -15,15 +16,12 @@ export interface FuelUsageRow {
 export function useFuelUsage() {
   return useQuery({
     queryKey: ['fuel_usage'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('fuel_usage')
-        .select('*')
-        .order('fuel_type', { ascending: true })
-        .order('reference_month', { ascending: true });
-      if (error) throw error;
-      return (data ?? []) as FuelUsageRow[];
-    },
+    queryFn: () => fetchAllRows<FuelUsageRow>(() => supabase
+      .from('fuel_usage')
+      .select('*')
+      .order('fuel_type', { ascending: true })
+      .order('reference_month', { ascending: true })
+      .order('id')),
   });
 }
 
@@ -38,12 +36,12 @@ export function useUpsertFuelUsage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async (input: FuelUsageInput) => {
+    mutationFn: async (input: FuelUsageInput | FuelUsageInput[]) => {
       const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase
         .from('fuel_usage')
         .upsert(
-          { ...input, created_by: user?.id ?? null, updated_at: new Date().toISOString() },
+          [input].flat().map((x) => ({ ...x, created_by: user?.id ?? null, updated_at: new Date().toISOString() })),
           { onConflict: 'fuel_type,reference_month' },
         );
       if (error) throw error;
@@ -62,8 +60,8 @@ export function useDeleteFuelUsage() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   return useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from('fuel_usage').delete().eq('id', id);
+    mutationFn: async (id: string | string[]) => {
+      const { error } = await supabase.from('fuel_usage').delete().in('id', [id].flat());
       if (error) throw error;
     },
     onSuccess: () => {

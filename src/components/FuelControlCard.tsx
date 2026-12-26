@@ -10,11 +10,7 @@ import { Fuel, Plus, Trash2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useFuelUsage, useUpsertFuelUsage, useDeleteFuelUsage, type FuelUsageRow } from '@/hooks/useFuelData';
-
-const KNOWN_FUELS = [
-  'Gasolina', 'Gasolina Aditivada', 'Álcool', 'Diesel', 'Diesel S10',
-  'Diesel Aditivado', 'GNV', 'QAV', 'Arla 32',
-];
+import { COMBUSTIVEIS as KNOWN_FUELS } from '@/lib/servicos';
 
 const fmtL = (n: number) =>
   n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
