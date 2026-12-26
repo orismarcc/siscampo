@@ -1,0 +1,39 @@
+name: Depois de juntar
+
+# O pedido de publicação (PR) já roda todos os testes. Ao juntar, repetir tudo no
+# mesmo código só gasta minutos. Aqui se confere se ESTE conteúdo exato já passou:
+#   - passou: nada a repetir;
+#   - não passou, ou qualquer dúvida (envio direto, registro vencido, falha na
+#     consulta): roda todos os testes.
+# As migrations têm a própria barreira (supabase-migrations.yml), que nunca é pulada.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  conferir:
+    name: Este código já foi testado?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      testado: ${{ steps.procurar.outputs.testado }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Procurar o registro do teste
+        id: procurar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ja-testado.sh
+
+  testar:
+    name: Testar
+    needs: conferir
+    # Também roda se a conferência falhar: na dúvida, testa.
+    if: ${{ !cancelled() && needs.conferir.outputs.testado != 'sim' }}
+    uses: ./.github/workflows/verificacoes.yml
+    secrets: inherit

@@ -1,13 +1,15 @@
 name: Verificações
 
-# Roda a cada envio de código (qualquer branch) e em pull requests.
+# Roda uma vez por versão de cada pedido de publicação (pull request para o main).
+# Envio de ramo sem pedido aberto não roda: use "Run workflow" se precisar.
+# Depois de juntar, depois-de-juntar.yml só repete se o código não for o testado.
 # NÃO publica nada e NÃO toca a produção:
 #   - app: trava de dados pessoais, tipos, testes e build;
 #   - banco: sobe um Supabase TEMPORÁRIO (descartado no fim), aplica TODAS as
 #     migrations do zero e roda os testes de permissões (supabase/tests).
 on:
-  push:
   pull_request:
+    branches: [main]
   workflow_dispatch:
   # Chamado pelo workflow de migrations: só aplica na produção se passar aqui.
   workflow_call:
@@ -250,6 +252,22 @@ jobs:
           # Celular do condutor (3b): etapas pelo aparelho, com foto na saída e no retorno, sem duplicar
           cel=$(psql "$LOCAL_DB" -Atc "select v.status || ' ' || string_agg(p.tipo || ':' || (p.foto_path is not null) || ':' || p.pelo_condutor, ',' order by p.registrado_em, p.created_at) || ' ' || (select count(*) from storage.objects o where o.bucket_id = 'viagem-fotos' and o.name like v.id::text || '/%') from public.viagens v join public.viagem_pontos p on p.viagem_id = v.id where v.id = 'e2e00000-0000-0000-0000-000000000051' group by v.id, v.status")
           echo "celular: $cel"; test "$cel" = "concluida saida:true:true,destino:false:true,retorno:true:true 2"
+
+      # Registro de que ESTE conteúdo passou (lido por scripts/ja-testado.sh).
+      # HEAD aqui é o resultado de juntar o pedido ao main.
+      - name: Anotar o código testado
+        id: testado
+        run: |
+          arvore=$(git rev-parse 'HEAD^{tree}')
+          echo "$arvore" > "$RUNNER_TEMP/testado.txt"
+          echo "arvore=$arvore" >> "$GITHUB_OUTPUT"
+
+      - name: Guardar o registro
+        uses: actions/upload-artifact@v4
+        with:
+          name: testado-${{ steps.testado.outputs.arvore }}
+          path: ${{ runner.temp }}/testado.txt
+          retention-days: 7
 
       - name: Foto do operador sem sinal
         if: always()
