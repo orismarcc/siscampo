@@ -121,6 +121,9 @@ export function useCreateDemandType() {
       toast({ title: 'Serviço cadastrado' });
     },
     onError: (error: Error) => {
+      // Se a resposta se perdeu no caminho, o cadastro pode ter entrado: a lista mostra a verdade.
+      queryClient.invalidateQueries({ queryKey: ['demand_types'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'servicos'] });
       toast({ title: 'O serviço não foi cadastrado', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
@@ -204,6 +207,9 @@ export function useCreateSettlement() {
       toast({ title: 'Assentamento criado!' });
     },
     onError: (error: Error) => {
+      // Se a resposta se perdeu no caminho, o cadastro pode ter entrado: a lista mostra a verdade.
+      queryClient.invalidateQueries({ queryKey: ['settlements'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Erro ao criar assentamento', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
@@ -243,6 +249,9 @@ export function useCreateGleba() {
       toast({ title: 'Gleba criada!' });
     },
     onError: (error: Error) => {
+      // Se a resposta se perdeu no caminho, o cadastro pode ter entrado: a lista mostra a verdade.
+      queryClient.invalidateQueries({ queryKey: ['glebas'] });
+      queryClient.invalidateQueries({ queryKey: ['services', 'assentamentos'] });
       toast({ title: 'Erro ao criar gleba', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
