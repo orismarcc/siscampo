@@ -1,0 +1,50 @@
+/* Assentamentos: cada lugar é uma estrada e o trator para onde a Secretaria já chegou. */
+.ass { --tom-verde: 113 45% 38%; --tom-ambar: 32 95% 38%; --tom-vermelho: 0 65% 48%; --tom-cinza: 215 20% 45%; --c: var(--tom-verde); }
+.ass [data-tom='verde'] { --c: var(--tom-verde); } .ass [data-tom='ambar'] { --c: var(--tom-ambar); } .ass [data-tom='vermelho'] { --c: var(--tom-vermelho); } .ass [data-tom='cinza'] { --c: var(--tom-cinza); }
+.ass-ponto { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 3px; background: hsl(var(--c)); }
+.ass-selo { display: inline-block; border-radius: 8px; background: hsl(42 100% 89%); padding: 2px 9px; color: hsl(43 100% 18%); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.ass-selo[data-calmo='true'] { background: hsl(113 30% 94%); color: hsl(113 38% 26%); }
+
+/* --p vai de 0 (ninguém atendido) a 1 (todos). */
+.ass-via { position: relative; display: block; height: 30px; border-radius: 8px; background: #59616b; }
+.ass-via::after { content: ''; position: absolute; inset: 14px 10px auto; height: 2px; background: repeating-linear-gradient(90deg, #ffd768 0 12px, transparent 12px 24px); }
+.ass-feito { position: absolute; z-index: 1; inset: 0 auto 0 0; width: calc(19px + (100% - 38px) * var(--p)); border-radius: 8px; background: hsl(113 45% 38%); }
+/* Todos atendidos: a estrada fica inteira verde. */
+.ass-via[data-todos='true'] .ass-feito { width: 100%; }
+.ass-trator { position: absolute; z-index: 2; bottom: 4px; left: calc((100% - 46px) * var(--p)); width: 46px; height: 36px; overflow: visible; }
+.ass-roda { transform: rotate(calc(var(--p) * 1000deg)); transform-box: fill-box; transform-origin: center; }
+
+.ass-linha { position: relative; display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 13px 14px 14px; text-align: left; }
+.ass-linha > strong, .ass-linha .ass-via { grid-column: 1 / -1; }
+.ass-linha .ass-via { margin: 15px 0 2px; }
+.ass-linha:focus-visible, .ass :is(button, a, input):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+.ass-linha:focus-visible { outline-offset: -3px; }
+@media (hover: hover) { .ass-linha:hover { background: hsl(var(--primary) / .06); } }
+@media (min-width: 900px) {
+  .ass-linha { grid-template-columns: 230px minmax(0, 1fr) 190px; column-gap: 22px; align-items: center; padding: 12px 18px; }
+  .ass-linha > strong { grid-column: 1; }
+  .ass-linha .ass-via { grid-column: 2; grid-row: 1 / 3; margin: 12px 0 0; }
+  .ass-linha > :nth-child(3) { grid-column: 1; grid-row: 2; }
+  .ass-linha > :nth-child(4) { grid-column: 3; grid-row: 1 / 3; }
+}
+.ass-serv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 12px; }
+.ass-serv i { grid-column: 1 / -1; height: 10px; border-radius: 0 5px 5px 0; background: hsl(113 45% 38%); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ass-feito { transition: width 1.25s cubic-bezier(.3, .7, .2, 1); }
+  .ass-trator { transition: left 1.25s cubic-bezier(.3, .7, .2, 1); }
+  .ass-roda { transition: transform 1.25s cubic-bezier(.3, .7, .2, 1); }
+  .ass-via :is(.ass-feito, .ass-trator, .ass-roda) { transition-delay: calc(min(var(--i, 0), 12) * 45ms); }
+  .ass-linha { transition: background-color .2s; }
+  .ass-linha:active .ass-trator { transform: scale(.94); }
+  .ass-serv i { animation: ass-cresce .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(min(var(--i, 0), 10) * 40ms + .15s); transform-origin: left; }
+  .ass-troca { animation: ass-entra .3s cubic-bezier(.2, .8, .2, 1); }
+  @media (hover: hover) {
+    .ass-linha:hover .ass-roda { animation: ass-gira .8s linear infinite; }
+    .ass-linha:hover .ass-corpo { animation: ass-treme .22s infinite alternate; }
+  }
+}
+@keyframes ass-gira { to { transform: rotate(calc(var(--p) * 1000deg + 360deg)); } }
+@keyframes ass-treme { to { transform: translateY(-1px); } }
+@keyframes ass-cresce { from { transform: scaleX(0); } }
+@keyframes ass-entra { from { opacity: 0; transform: translateX(18px); } }
