@@ -78,10 +78,10 @@ export function textoTermo(d: DadosTermo): { blocos: Bloco[]; data: string; prod
   };
 }
 
-/** Monta o PDF (um termo; várias páginas se preciso). */
-export function montarTermoPdf(d: DadosTermo): jsPDF {
+/** Monta o PDF (um termo; várias páginas se preciso). Com `junto`, continua num papel que já existe. */
+export function montarTermoPdf(d: DadosTermo, junto?: jsPDF): jsPDF {
   const { blocos, data, produtor, cpf } = textoTermo(d);
-  const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+  const doc = junto ? junto.addPage() : new jsPDF({ unit: 'pt', format: 'a4' });
   const W = doc.internal.pageSize.getWidth();
   const H = doc.internal.pageSize.getHeight();
   const M = 62;               // margem lateral
@@ -148,4 +148,11 @@ const nomeArquivo = (s: string) => (s || 'produtor').normalize('NFD').replace(/[
 /** Gera e baixa o termo em PDF. */
 export function baixarTermoPdf(d: DadosTermo): void {
   montarTermoPdf(d).save(`Termo-${nomeArquivo(d.objeto)}-${nomeArquivo(d.produtor)}.pdf`);
+}
+
+/** Todos os termos de um lote num arquivo só, cada um começando em página nova. */
+export function baixarTermosPdf(termos: DadosTermo[], lote: string): void {
+  let doc: jsPDF | undefined;
+  for (const t of termos) doc = montarTermoPdf(t, doc);
+  doc?.save(`Termos-${nomeArquivo(lote)}.pdf`);
 }

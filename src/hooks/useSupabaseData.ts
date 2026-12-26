@@ -2335,6 +2335,7 @@ export function useCreateDeliveryLot() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['delivery_lots'] });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       toast({ title: 'Lote cadastrado!' });
     },
     onError: (error: Error) => {
@@ -2356,6 +2357,7 @@ export function useUpdateDeliveryLot() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['delivery_lots'] });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       toast({ title: 'Lote atualizado!' });
     },
     onError: (error: Error) => {
@@ -2908,6 +2910,7 @@ export function useUploadTermosEntrega() {
     },
     onSuccess: (n) => {
       queryClient.invalidateQueries({ queryKey: ['delivery_documents'] });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       toast({ title: `${n} arquivo(s) anexado(s) ao termo de entrega` });
     },
     onError: (error: Error) => {
@@ -2928,6 +2931,7 @@ export function useDeleteTermoEntrega() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['delivery_documents'] });
+      queryClient.invalidateQueries({ queryKey: ['deliveries'] });
       toast({ title: 'Arquivo removido' });
     },
     onError: (error: Error) => {

@@ -14,7 +14,7 @@ export const Chave = ({ s, ligar }: { s: Servico; ligar: (s: Servico) => void })
 );
 
 /** A foto colocada pela equipe; sem ela, a de exemplo; se nenhuma abrir, o desenho. */
-export function Cena({ s, foto, className }: { s: Servico; foto?: string; className?: string }) {
+export function Cena({ s, foto, className }: { s: Pick<Servico, 'nome' | 'grupo' | 'maquina'>; foto?: string; className?: string }) {
   const [quebrou, setQuebrou] = useState<string[]>([]), qual = figura(s), mostra = [foto, fotoDeExemplo(qual)].find((x) => x && !quebrou.includes(x));
   return <span data-foto={!!mostra} className={cn('srv-cena', className)}>{mostra ? <img src={mostra} key={mostra} alt={mostra === foto ? `Foto: ${s.nome}` : ''} loading="lazy" decoding="async" onError={() => setQuebrou((q) => [...q, mostra])} /> : <Desenho qual={qual} />}</span>;
 }
