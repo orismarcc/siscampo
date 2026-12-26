@@ -1,251 +1,135 @@
-import { useMemo, useState } from 'react';
+import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { FileDown, MoreHorizontal, Search, X } from 'lucide-react';
+import '@/components/analises/analises.css';
+import '@/components/auditoria/auditoria.css';
+import { Colunas, Diario } from '@/components/auditoria/Diario';
+import { Detalhe } from '@/components/auditoria/Detalhe';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { PageHeader } from '@/components/PageHeader';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import { ChevronLeft, ChevronRight, History, PlusCircle, PencilLine, Trash2, User, KeyRound } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { Casas, NumeroVivo } from '@/components/vivo';
+import { buscarTudo, useDiario, type Filtro } from '@/hooks/useAuditoria';
+import { useToast } from '@/hooks/use-toast';
+import { inteiro } from '@/lib/analises';
+import { FILTRO_ACOES, FILTRO_MODULOS, colunaPorExtenso, diaPorExtenso, outroPeriodo, periodo, type Assunto, type Mudanca, type Passo } from '@/lib/auditoria';
+import { telaSobDemanda } from '@/lib/telas';
 import { cn } from '@/lib/utils';
-import { getUserColorClass } from '@/lib/userColors';
-import { getStatusLabel } from '@/components/StatusBadge';
-import { useAuditLog, useProfilesMap, AUDIT_PAGE_SIZE, type AuditRow } from '@/hooks/useAuditLog';
-import { useProducers } from '@/hooks/useSupabaseData';
 
-// ─── Rótulos amigáveis ─────────────────────────────────────────────────────────
+const AuditoriaAntiga = telaSobDemanda(() => import('@/pages/AuditoriaAntiga') as any) as unknown as ComponentType<{ usarNova: () => void }>;
+const VISUAL = 'siscampo:auditoria', ESPERA = 350;
+const QUADROS: { id: Assunto | null; nome: string; tom: string }[] = [
+  { id: null, nome: 'Todas as mudanças', tom: 'verde' }, { id: 'valores', nome: 'Valores e DAMs', tom: 'mudou' }, { id: 'exclusoes', nome: 'Exclusões', tom: 'excluiu' }, { id: 'acessos', nome: 'Acessos e senhas', tom: 'acesso' },
+];
+const diaValido = (v: string | null) => (v && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) ? v : null);
 
-const TABLE_LABEL: Record<string, string> = {
-  services: 'Atendimento',
-  deliveries: 'Entrega',
-  patrimony: 'Patrimônio',
-  producers: 'Produtor',
-  oficios: 'Ofício',
-  oficio_arquivos: 'Arquivo de ofício',
-  oficio_modelos: 'Modelo de ofício',
-  associacoes: 'Associação',
-  associacao_documentos: 'Documento de associação',
-  associacao_checklist_itens: 'Item do checklist de associações',
-  associacao_dispensas: 'Item dispensado (associação)',
-  associacao_cessoes: 'Cessão de máquina',
-  associacao_atendimentos: 'Atendimento de associação',
-  'auth.users': 'Usuário',
-};
-
-const ACTION_CFG: Record<string, { label: string; icon: any; cls: string }> = {
-  INSERT: { label: 'Criou',   icon: PlusCircle, cls: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-  UPDATE: { label: 'Alterou', icon: PencilLine, cls: 'text-blue-700 bg-blue-50 border-blue-200' },
-  DELETE: { label: 'Excluiu', icon: Trash2,     cls: 'text-red-700 bg-red-50 border-red-200' },
-  PASSWORD_RESET: { label: 'Redefiniu a senha', icon: KeyRound, cls: 'text-amber-800 bg-amber-50 border-amber-200' },
-};
-
-const FIELD_LABEL: Record<string, string> = {
-  status: 'Status', completed_at: 'Data de finalização', scheduled_date: 'Data agendada',
-  appointment_date: 'Data do compromisso', cancellation_reason: 'Motivo do cancelamento', cancelled_at: 'Data do cancelamento',
-  purpose: 'Finalidade', notes: 'Observações', priority: 'Prioridade', worked_area: 'Área trabalhada',
-  fuel_liters: 'Combustível (L)', worked_hours: 'Horas trabalhadas', operator_id: 'Operador',
-  indicado_por: 'Indicado por', machinery_id: 'Maquinário', demand_type_id: 'Tipo de demanda', settlement_id: 'Assentamento',
-  posto_pago_em: 'Pago no posto em', posto_valor: 'Valor pago no posto', posto_comprovante: 'Comprovante do posto', posto_sem_data: 'Pago no posto, sem dia anotado', posto_registrado_por: 'Pagamento no posto registrado por', posto_revisao_em: 'Pagamento no posto em revisão desde', comunicado_em: 'Comunicado emitido em',
-  dam_issued: 'DAM emitida', dam_paid: 'DAM paga', dam_issued_at: 'DAM emitida em', dam_paid_at: 'DAM paga em',
-  limestone_quantity: 'Qtd. calcário', input_quantity: 'Qtd. insumo', quantity: 'Quantidade',
-  numero: 'Número', data_oficio: 'Data do ofício', destinatario: 'Destinatário', assunto: 'Assunto',
-  categoria: 'Categoria', situacao: 'Situação', arquivo_versao: 'Versão do arquivo', arquivo_nome: 'Arquivo',
-  restituicao_status: 'Restituição', restituicao_valor: 'Valor da restituição',
-  name: 'Nome', phone: 'Telefone', value: 'Valor', condition: 'Estado de conservação',
-  written_off: 'Baixa', location: 'Localização', responsible_name: 'Responsável',
-  patrimony_number: 'Nº patrimônio', category: 'Categoria', caf: 'CAF', location_name: 'Localidade',
-};
-
-const STATUS_KEYS = new Set(['status']);
-
-function fieldLabel(k: string): string {
-  return FIELD_LABEL[k] ?? k;
+function Escolha({ nome, todos, opcoes, valor, mudar }: { nome: string; todos: string; opcoes: { id: string; nome: string }[]; valor: string | null; mudar: (v: string | null) => void }) {
+  return (
+    <Select value={valor ?? 'todos'} onValueChange={(v) => mudar(v === 'todos' ? null : v)}>
+      <SelectTrigger aria-label={nome} className="h-[52px] min-w-0 flex-[1_1_150px] rounded-2xl border-[1.5px] bg-card text-base sm:max-w-[230px]"><SelectValue /></SelectTrigger>
+      <SelectContent>{[{ id: 'todos', nome: todos }, ...opcoes].map((o) => <SelectItem key={o.id} value={o.id} className="min-h-11 text-[15px]">{o.nome}</SelectItem>)}</SelectContent>
+    </Select>
+  );
 }
 
-function formatValue(key: string, v: unknown): string {
-  if (v === null || v === undefined || v === '') return '—';
-  if (typeof v === 'boolean') return v ? 'Sim' : 'Não';
-  if (STATUS_KEYS.has(key) && typeof v === 'string') return getStatusLabel(v);
-  if (typeof v === 'string') {
-    // datas / timestamps ISO
-    const m = /^(\d{4}-\d{2}-\d{2})([ T]\d{2}:\d{2})?/.exec(v);
-    if (m) {
-      try {
-        const d = parseISO(v.replace(' ', 'T'));
-        return format(d, m[2] ? 'dd/MM/yyyy HH:mm' : 'dd/MM/yyyy', { locale: ptBR });
-      } catch { /* cai no texto abaixo */ }
-    }
-    // ids longos (uuid) — não são legíveis; encurta
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(v)) return v.slice(0, 8) + '…';
-    return v;
-  }
-  if (typeof v === 'number') return String(v);
-  return JSON.stringify(v);
-}
+function Auditoria({ usarAntiga }: { usarAntiga: () => void }) {
+  const { toast } = useToast(), [url, setUrl] = useSearchParams(), { state } = useLocation();
+  // O nome procurado não vai para o endereço, que fica no histórico do navegador; vai junto com a página, e volta com ela.
+  const busca: string = state?.busca ?? '', [texto, setTexto] = useState(busca);
+  const mudar = (novo: Record<string, string | null>, procura = busca) => setUrl((u) => { const q = new URLSearchParams(u); Object.entries(novo).forEach(([k, v]) => (v === null ? q.delete(k) : q.set(k, v))); return q; }, { replace: true, state: procura ? { busca: procura } : null });
+  const aplicar = useRef(mudar), aplicada = useRef(busca); aplicar.current = mudar;
+  // Mudou por fora do campo (voltar no navegador, tocar no menu): o campo acompanha.
+  useEffect(() => { if (busca !== aplicada.current) { aplicada.current = busca; setTexto(busca); } }, [busca]);
+  useEffect(() => {
+    if (texto.trim() === busca) return;
+    const t = setTimeout(() => { aplicada.current = texto.trim(); aplicar.current({ dia: null }, texto.trim()); }, ESPERA);
+    return () => clearTimeout(t);
+  }, [texto, busca]);
 
-// ─── Página ─────────────────────────────────────────────────────────────────────
-
-export default function AuditPage() {
-  const [table, setTable] = useState('all');
-  const [action, setAction] = useState('all');
-  const [page, setPage] = useState(1);
-
-  const { data, isLoading, isFetching } = useAuditLog({ table, action, page });
-  const { data: profiles } = useProfilesMap();
-  const { data: producers = [] } = useProducers();
-
-  const producerName = useMemo(() => {
-    const m = new Map<string, string>();
-    (producers as any[]).forEach((p) => m.set(p.id, p.name));
-    return m;
-  }, [producers]);
-
-  const rows = data?.rows ?? [];
-  const total = data?.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-
-  const resetPage = () => setPage(1);
-
-  const recordIdentity = (r: AuditRow): string => {
-    const d = (r.new_data || r.old_data || {}) as Record<string, any>;
-    if (r.table_name === 'auth.users') {
-      return (r.record_id && profiles?.get(r.record_id)) || 'usuário';
-    }
-    if (r.table_name === 'producers' || r.table_name === 'patrimony') {
-      return d.name || (r.record_id ? r.record_id.slice(0, 8) + '…' : '—');
-    }
-    // services / deliveries → nome do produtor
-    if (d.producer_id && producerName.get(d.producer_id)) return producerName.get(d.producer_id)!;
-    return r.record_id ? r.record_id.slice(0, 8) + '…' : '—';
+  const f: Filtro = {
+    busca, passo: (['semana', 'mes'] as Passo[]).find((p) => p === url.get('passo')) ?? 'dia', ate: diaValido(url.get('ate')), coluna: diaValido(url.get('dia')),
+    assunto: QUADROS.find((q) => q.id && q.id === url.get('so'))?.id ?? null, modulo: FILTRO_MODULOS.find((m) => m.id === url.get('modulo'))?.id ?? null, acao: FILTRO_ACOES.find((a) => a.id === url.get('acao'))?.id ?? null,
   };
+  const { data, isLoading, isError, isPlaceholderData, refetch, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError } = useDiario(f);
+  const d = data?.pages[0], linhas = data?.pages.flatMap((p) => p.linhas) ?? [], nomes = Object.assign({}, ...(data?.pages.map((p) => p.nomes) ?? [])) as Record<string, string>;
+  // Enquanto a resposta nova não chega, a tela antiga continua, mais clara. As colunas seguem o que foi pedido.
+  const procurando = !!busca, colunas = !procurando && d?.colunas.length ? d : null;
+
+  const de = useRef<HTMLElement | null>(null), [aberta, setAberta] = useState<Mudanca | null>(null), [gerando, setGerando] = useState(false);
+  const relatorio = async () => {
+    if (!d) return;
+    setGerando(true);
+    try {
+      const { baixarPdfDaAuditoria, LIMITE_DO_RELATORIO } = await import('@/lib/auditoriaPdf'), tudo = await buscarTudo(f, LIMITE_DO_RELATORIO);
+      const quando = procurando ? `Nome procurado: ${busca} (todo o histórico)` : f.coluna ? colunaPorExtenso(f.coluna, f.passo) : periodo(tudo.colunas[0].ini, tudo.colunas[6].ini, f.passo);
+      await baixarPdfDaAuditoria(tudo, [quando[0].toUpperCase() + quando.slice(1), [f.assunto && QUADROS.find((q) => q.id === f.assunto)!.nome, f.modulo && FILTRO_MODULOS.find((m) => m.id === f.modulo)!.nome, f.acao && FILTRO_ACOES.find((a) => a.id === f.acao)!.nome].filter(Boolean).join(', ')].filter(Boolean));
+    } catch { toast({ title: 'Não foi possível gerar o relatório', description: 'Confira a internet e tente de novo.', variant: 'destructive' }); } finally { setGerando(false); }
+  };
+  const filtrado = f.assunto || f.modulo || f.acao;
 
   return (
-    <AppLayout>
-      <PageHeader title="Auditoria" description="Histórico de alterações do sistema — quem alterou o quê e quando" />
+    <div className="aud space-y-4">
+      <header className="flex items-center gap-2">
+        <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight sm:text-[28px]">Auditoria</h1>
+        <Button variant="outline" className="vivo-tecla h-12 bg-card px-4 text-base" disabled={!d?.total || gerando || isPlaceholderData} onClick={relatorio}><FileDown aria-hidden className="gesto-desce mr-1.5 h-5 w-5" />{gerando ? 'Gerando' : 'Relatório'}</Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="vivo-tecla h-12 w-12 bg-card" aria-label="Mais opções"><MoreHorizontal className="h-5 w-5" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-[15px]" onSelect={usarAntiga}>Usar Auditoria antiga</DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>
+      </header>
 
-      {/* Filtros */}
-      <div className="flex flex-wrap gap-3 items-end mb-4">
-        <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground">Módulo</Label>
-          <Select value={table} onValueChange={(v) => { setTable(v); resetPage(); }}>
-            <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos</SelectItem>
-              <SelectItem value="services">Atendimentos</SelectItem>
-              <SelectItem value="deliveries">Entregas</SelectItem>
-              <SelectItem value="patrimony">Patrimônio</SelectItem>
-              <SelectItem value="producers">Produtores</SelectItem>
-            </SelectContent>
-          </Select>
+      <Casas>{QUADROS.map((q) => (
+        <button key={q.nome} type="button" data-tom={q.tom} aria-pressed={f.assunto === q.id} onClick={() => mudar({ so: f.assunto === q.id ? null : q.id, dia: null })} className="vivo-casa an-aperta flex min-h-[72px] flex-col justify-start px-4 py-2.5 text-left transition-colors">
+          <b className="block text-[24px] leading-tight tracking-tight">{d ? <NumeroVivo texto={inteiro(d.quadros[q.id ?? 'tudo'])} /> : '–'}</b><span className="flex items-center gap-2 text-[15px] leading-tight"><span className="aud-ponto" aria-hidden />{q.nome}</span>
+        </button>))}</Casas>
+
+      <div className="flex flex-wrap gap-2.5">
+        <div className="relative min-w-0 flex-[1_1_260px] sm:max-w-[420px]">
+          <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" />
+          <Input value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Procurar pessoa ou produtor" placeholder="Pessoa ou produtor" autoComplete="off" className="h-[52px] rounded-2xl border-[1.5px] bg-card pl-11 pr-12 text-base" />
+          {texto && <button type="button" aria-label="Limpar a busca" onClick={() => { setTexto(''); aplicada.current = ''; mudar({}, ''); }} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-xl"><X aria-hidden className="h-5 w-5" /></button>}
         </div>
-        <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground">Ação</Label>
-          <Select value={action} onValueChange={(v) => { setAction(v); resetPage(); }}>
-            <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todas</SelectItem>
-              <SelectItem value="INSERT">Criação</SelectItem>
-              <SelectItem value="UPDATE">Alteração</SelectItem>
-              <SelectItem value="DELETE">Exclusão</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <span className="text-sm text-muted-foreground ml-auto">
-          {total} registro(s){isFetching && !isLoading ? ' · atualizando…' : ''}
-        </span>
+        <Escolha nome="Módulo" todos="Todos os módulos" opcoes={FILTRO_MODULOS} valor={f.modulo} mudar={(v) => mudar({ modulo: v, dia: null })} />
+        <Escolha nome="Ação" todos="Todas as ações" opcoes={FILTRO_ACOES} valor={f.acao} mudar={(v) => mudar({ acao: v, dia: null })} />
       </div>
 
-      {/* Lista */}
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
-        </div>
-      ) : rows.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-          <History className="h-12 w-12 opacity-30" />
-          <p>Nenhum registro de auditoria encontrado</p>
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          {rows.map((r) => {
-            const cfg = ACTION_CFG[r.action] ?? ACTION_CFG.UPDATE;
-            const ActionIcon = cfg.icon;
-            const who = r.actor_id ? (profiles?.get(r.actor_id) ?? 'Usuário') : 'Sistema';
-            const when = (() => { try { return format(parseISO(r.changed_at.replace(' ', 'T')), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR }); } catch { return r.changed_at; } })();
-            const changed = (r.changed_fields ?? []).filter((k) => k !== 'updated_at' && k !== 'position');
-
-            return (
-              <div key={r.id} className="rounded-xl border bg-card p-3 sm:p-4">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className={cn('inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full border', cfg.cls)}>
-                      <ActionIcon className="h-3.5 w-3.5" />
-                      {cfg.label}
-                    </span>
-                    <span className="text-sm font-medium">{TABLE_LABEL[r.table_name] ?? r.table_name}</span>
-                    <span className="text-muted-foreground/50">·</span>
-                    <span className="text-sm text-muted-foreground truncate">{recordIdentity(r)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0 text-xs">
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <User className="h-3.5 w-3.5" />
-                      <span className={cn('font-medium', getUserColorClass(who))}>{who}</span>
-                    </span>
-                    <span className="text-muted-foreground/50">·</span>
-                    <span className="text-muted-foreground">{when}</span>
-                  </div>
-                </div>
-
-                {/* Detalhe das alterações */}
-                {r.action === 'UPDATE' && changed.length > 0 && (
-                  <div className="mt-2.5 grid gap-1">
-                    {changed.map((k) => (
-                      <div key={k} className="text-xs flex flex-wrap items-baseline gap-1.5">
-                        <span className="font-medium text-foreground/80 min-w-[120px]">{fieldLabel(k)}:</span>
-                        <span className="text-muted-foreground line-through decoration-red-400/60">
-                          {formatValue(k, (r.old_data as any)?.[k])}
-                        </span>
-                        <span className="text-muted-foreground">→</span>
-                        <span className="text-foreground font-medium">
-                          {formatValue(k, (r.new_data as any)?.[k])}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {r.action === 'INSERT' && (
-                  <p className="mt-2 text-xs text-muted-foreground">Registro criado.</p>
-                )}
-                {r.action === 'PASSWORD_RESET' && (
-                  <p className="mt-2 text-xs text-muted-foreground">Senha provisória definida por um administrador (a senha não fica registrada).</p>
-                )}
-                {r.action === 'DELETE' && (
-                  <p className="mt-2 text-xs text-muted-foreground">Registro excluído.</p>
-                )}
-              </div>
-            );
-          })}
+      {isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border-[1.5px] bg-card p-4">
+          <p className="flex-[1_1_240px] font-semibold">{d ? 'Não foi possível atualizar. Estas são as últimas mudanças carregadas.' : 'Não foi possível carregar a auditoria. Nada foi apagado.'}</p>
+          <Button variant="outline" className="vivo-tecla h-12 text-base" onClick={() => (isFetchNextPageError ? fetchNextPage() : refetch())}>Tentar de novo</Button>
         </div>
       )}
-
-      {/* Paginação */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between mt-4">
-          <span className="text-sm text-muted-foreground">Página {safePage} de {totalPages}</span>
-          <div className="flex items-center gap-1">
-            <Button variant="outline" size="icon" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage === 1}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="icon" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
+      {isLoading && <div role="status" aria-label="Carregando a auditoria" className="space-y-3"><Skeleton className="h-[190px] rounded-2xl" />{[1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-[66px] rounded-xl" />)}</div>}
+      {d && <>
+        {colunas && <Colunas d={colunas} passo={f.passo} coluna={f.coluna} noPresente={!f.ate} mudarPasso={(p) => mudar({ passo: p === 'dia' ? null : p, dia: null })} escolher={(c) => mudar({ dia: c })} andar={(s) => mudar({ ate: outroPeriodo(f.ate, f.passo, s), dia: null })} />}
+        <p aria-live="polite" className="text-[16px]">
+          <b className="tabular-nums">{inteiro(d.total)}</b> {d.total === 1 ? 'mudança' : 'mudanças'}{procurando ? <> com "{busca}", em todo o histórico</> : f.coluna ? `, ${colunaPorExtenso(f.coluna, f.passo).toLowerCase()}` : ''}
+        </p>
+        <div className={cn('transition-opacity', isPlaceholderData && 'opacity-50')} aria-busy={isPlaceholderData}>
+          {linhas.length ? <Diario key={JSON.stringify(f)} linhas={linhas} nomes={nomes} abrir={(m, origem) => { de.current = origem; setAberta(m); }} />
+            : <div className="space-y-4 rounded-2xl border-[1.5px] border-dashed p-7 text-center">
+              <p className="text-foreground/75">{procurando ? `Nada encontrado com "${busca}"${filtrado ? ' e esses filtros' : ''}. Tente só o primeiro nome.` : f.coluna ? 'Nenhuma mudança aqui. Escolha outra coluna.' : filtrado ? 'Nenhuma mudança com esses filtros neste período.' : 'Nenhuma mudança neste período.'}</p>
+              {d.anterior && <Button variant="outline" className="vivo-tecla h-auto min-h-12 whitespace-normal bg-card text-base" onClick={() => mudar({ ate: d.anterior, dia: null })}>Ver a anterior, de {diaPorExtenso(d.anterior).split(', ')[1]}</Button>}
+              {!!filtrado && !d.anterior && <Button variant="outline" className="vivo-tecla h-12 bg-card text-base" onClick={() => mudar({ so: null, modulo: null, acao: null })}>Tirar os filtros</Button>}
+            </div>}
         </div>
-      )}
-    </AppLayout>
+        {hasNextPage && !isPlaceholderData && <Button variant="outline" className="vivo-tecla h-12 w-full bg-card text-base" disabled={isFetchingNextPage} onClick={() => fetchNextPage()}>{isFetchingNextPage ? 'Buscando' : `Mostrar mais (faltam ${inteiro(d.total - linhas.length)})`}</Button>}
+      </>}
+      <Detalhe m={aberta} nomes={nomes} de={de.current} fechar={() => setAberta(null)} />
+    </div>
   );
+}
+
+export default function AuditPage() {
+  // Tela nova ou a antiga; a escolha fica guardada neste aparelho.
+  const [antiga, setAntiga] = useState(() => { try { return localStorage.getItem(VISUAL) === 'antiga'; } catch { return false; } });
+  const trocar = (v: boolean) => {
+    try { localStorage.setItem(VISUAL, v ? 'antiga' : 'nova'); } catch { /* sem armazenamento: vale até recarregar */ }
+    setAntiga(v);
+  };
+  if (antiga) return <Suspense fallback={<AppLayout><Skeleton className="h-64" /></AppLayout>}><AuditoriaAntiga usarNova={() => trocar(false)} /></Suspense>;
+  return <AppLayout><Auditoria usarAntiga={() => trocar(true)} /></AppLayout>;
 }
