@@ -1,0 +1,69 @@
+/* Auditoria: o diário das mudanças e a ficha que se refaz a cada passo. */
+.aud { --tom-verde: 113 45% 38%; --tom-novo: 123 45% 31%; --tom-mudou: 214 70% 40%; --tom-excluiu: 3 71% 41%; --tom-acesso: 36 100% 27%; --c: var(--tom-verde); }
+.aud [data-tom='verde'] { --c: var(--tom-verde); } .aud [data-tom='novo'] { --c: var(--tom-novo); } .aud [data-tom='mudou'] { --c: var(--tom-mudou); } .aud [data-tom='excluiu'] { --c: var(--tom-excluiu); } .aud [data-tom='acesso'] { --c: var(--tom-acesso); }
+.aud-ponto { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 3px; background: hsl(var(--c)); }
+.aud-icone { display: grid; width: 38px; height: 38px; flex: none; place-items: center; border: 2px solid hsl(var(--c)); border-radius: 50%; background: hsl(var(--card)); color: hsl(var(--c)); }
+.aud-icone svg { width: 18px; height: 18px; }
+.aud :is(button, a, input):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+
+/* --h vai de 0 a 1: a altura da coluna. */
+.aud-colunas { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.aud-colunas button { position: relative; display: grid; grid-template-rows: 60px auto auto; justify-items: center; padding: 12px 0 9px; font-size: 14px; }
+.aud-colunas button + button { border-left: 1px solid hsl(var(--border)); }
+.aud-colunas i { align-self: end; width: min(34px, 60%); height: calc(6px + 52px * var(--h)); border-radius: 6px 6px 0 0; background: hsl(113 30% 76%); }
+.aud-colunas [data-zero='true'] i { height: 0; }
+.aud-colunas [data-zero='true'] { color: hsl(var(--foreground) / .7); }
+.aud-colunas b { width: 100%; border-top: 2px solid hsl(var(--border)); padding-top: 4px; font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.aud-colunas span { white-space: nowrap; }
+.aud-colunas [aria-pressed='true'] { background: hsl(113 30% 94%); }
+.aud-colunas [aria-pressed='true'] i { background: hsl(113 45% 38%); }
+@media (max-width: 480px) { .aud-colunas button { font-size: 13px; } }
+
+.aud-fio { position: relative; }
+.aud-fio::before { content: ''; position: absolute; left: 18px; top: 20px; bottom: 20px; width: 2px; background: hsl(var(--border)); transform-origin: top; }
+.aud-fio li { position: relative; }
+.aud-linha { display: grid; width: 100%; min-height: 58px; grid-template-columns: 38px minmax(0, 1fr); gap: 4px 13px; border-radius: 14px; padding: 9px 10px 10px 0; text-align: left; }
+.aud-frase { align-self: center; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.aud-trocas { grid-column: 2; display: grid; gap: 3px; margin-top: 2px; border-left: 3px solid hsl(var(--c)); padding: 1px 0 1px 11px; }
+.aud-troca { display: flex; min-width: 0; flex-wrap: wrap; align-items: baseline; gap: 1px 7px; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.aud-troca > * { min-width: 0; }
+.aud s { color: hsl(var(--foreground) / .7); text-decoration-color: hsl(3 71% 41%); }
+@media (min-width: 900px) {
+  .aud-linha { grid-template-columns: 38px minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; column-gap: 18px; }
+  .aud-trocas { grid-column: 3; margin: 0; }
+}
+
+/* Os passos da história: rolam para o lado quando não cabem. */
+.aud-passos { position: relative; display: flex; overflow-x: auto; margin: 0 -20px; padding: 2px 14px 4px; scrollbar-width: thin; }
+.aud-passos button { position: relative; display: grid; min-width: 48px; height: 48px; flex: 1 0 48px; place-items: center; }
+.aud-passos button + button::before { content: ''; position: absolute; top: 22px; right: calc(50% + 15px); width: calc(100% - 30px); height: 4px; background: hsl(var(--border)); }
+.aud-passos button + button[data-foi='true']::before { background: hsl(113 45% 38%); }
+.aud-passos span { display: grid; width: 32px; height: 32px; place-items: center; border: 2.5px solid hsl(var(--border)); border-radius: 50%; background: hsl(var(--card)); font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.aud-passos [data-foi='true'] span { border-color: hsl(113 45% 38%); color: hsl(113 50% 27%); }
+.aud-passos [aria-pressed='true'] span { background: hsl(113 45% 34%); border-color: hsl(113 45% 34%); color: #fff; transform: scale(1.12); }
+.aud-ficha > div { position: relative; display: grid; grid-template-columns: minmax(104px, 36%) minmax(0, 1fr); gap: 2px 12px; padding: 9px 12px; font-size: 16px; }
+.aud-ficha > div + div { border-top: 1px solid hsl(var(--border)); }
+.aud-ficha dt { color: hsl(var(--foreground) / .75); font-size: 15px; }
+.aud-ficha dd { font-weight: 600; overflow-wrap: anywhere; }
+.aud-ficha dd s { display: block; font-size: 15px; font-weight: 400; }
+.aud-ficha [data-mudou='true'] { background: hsl(45 100% 93%); }
+.aud-ficha [data-mudou='true']::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: hsl(38 92% 45%); }
+.aud-ficha[data-morta='true'] dd { color: hsl(var(--foreground) / .75); text-decoration: line-through; text-decoration-color: hsl(3 71% 41% / .55); }
+
+@media (hover: hover) { .aud-linha:hover, .aud-colunas button:hover { background: hsl(var(--primary) / .06); } }
+@media (prefers-reduced-motion: no-preference) {
+  .aud-linha, .aud-colunas button { transition: background-color .2s; }
+  .aud-colunas i { transition: height .6s cubic-bezier(.3, 1.35, .5, 1), background-color .25s; transition-delay: calc(var(--i) * 30ms); animation: aud-cresce .6s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 55ms) backwards; transform-origin: bottom; }
+  .aud-fio::before { animation: aud-cresce-y .9s cubic-bezier(.2, .8, .2, 1); }
+  .aud-fio li { animation: aud-entra .42s cubic-bezier(.2, .8, .2, 1) calc(min(var(--i, 0), 12) * 45ms) backwards; }
+  .aud-fio .aud-icone { animation: aud-pula .45s cubic-bezier(.3, 1.5, .5, 1) calc(min(var(--i, 0), 12) * 45ms + .1s) backwards; }
+  .aud-passos span { transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), background-color .25s, border-color .25s; }
+  .aud-ficha [data-mudou='true'] dd { animation: aud-vira .45s cubic-bezier(.2, .8, .2, 1); }
+  .aud-ficha [data-mudou='true']::before { animation: aud-cresce-y .4s; }
+  .aud-entra { animation: aud-entra .3s cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes aud-cresce { from { height: 0; } }
+@keyframes aud-cresce-y { from { transform: scaleY(0); } }
+@keyframes aud-entra { from { opacity: 0; transform: translateY(12px); } }
+@keyframes aud-pula { from { transform: scale(0); } }
+@keyframes aud-vira { from { opacity: 0; transform: translateX(18px); } }

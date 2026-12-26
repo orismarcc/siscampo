@@ -195,7 +195,9 @@ const AJUDA: Record<string, AjudaDaPagina> = {
   '/audit': {
     nome: 'Auditoria', paraQue: 'Mostra quem criou, mudou ou excluiu cada registro, e quando.',
     tarefas: [
-      { como: 'Descobrir quem mudou algo', passos: ['Escolha o módulo, como Atendimentos ou Produtores.', 'Escolha a ação: criação, alteração ou exclusão.', 'Cada registro já mostra como era e como ficou.'] },
+      { como: 'Descobrir quem mudou algo', passos: ['Escreva o nome do produtor ou da pessoa da equipe. A busca olha todo o histórico.', 'Toque na mudança para ver como era e como ficou.', 'Toque em Ver a história toda para voltar passo a passo.'] },
+      { como: 'Ver um dia, uma semana ou um mês', passos: ['Escolha Dias, Semanas ou Meses.', 'Use as setas para voltar no tempo.', 'Toque em uma coluna para ver só aquele período.'] },
+      { como: 'Ver só valores, exclusões ou senhas', passos: ['Toque em um dos quadros do alto.', 'Toque em Relatório para baixar o que está na tela.'] },
     ],
     dica: 'Aqui é só consulta. Nada pode ser mudado por esta tela.',
   },
@@ -264,7 +266,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];
