@@ -635,10 +635,7 @@ export function useDeleteProducer() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      // A-02: checar erro do delete de demands antes de deletar o produtor
-      // — evita produtor deletado com demands órfãs
-      const { error: demandErr } = await supabase.from('producer_demands').delete().eq('producer_id', id);
-      if (demandErr) throw new Error(`Erro ao remover vínculos do produtor: ${demandErr.message}`);
+      // Os vínculos saem junto, no banco. Se ele recusar (tem histórico), nada se perde.
       const { error } = await supabase.from('producers').delete().eq('id', id);
       if (error) throw error;
     },
@@ -660,8 +657,6 @@ export function useDeleteProducers() {
 
   return useMutation({
     mutationFn: async (ids: string[]) => {
-      const { error: demandErr } = await supabase.from('producer_demands').delete().in('producer_id', ids);
-      if (demandErr) throw new Error(`Erro ao remover vínculos dos produtores: ${demandErr.message}`);
       const { error } = await supabase.from('producers').delete().in('id', ids);
       if (error) throw error;
     },

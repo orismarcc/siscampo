@@ -318,6 +318,8 @@ export default function ServicesPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   const [formOpen, setFormOpen] = useState(searchParams.has('novo'));
+  // Vindo da ficha do produtor (?novo&produtor=), o pedido já abre com ele escolhido.
+  const [produtorInicial, setProdutorInicial] = useState(searchParams.get('produtor') ?? '');
   const [editingService, setEditingService] = useState<DbService | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [serviceToDelete, setServiceToDelete] = useState<DbService | null>(null);
@@ -1814,7 +1816,8 @@ export default function ServicesPage() {
       {/* Service Form */}
       <ServiceForm
         open={formPronto}
-        onOpenChange={setFormOpen}
+        onOpenChange={(o) => { setFormOpen(o); if (!o) setProdutorInicial(''); }}
+        produtorInicial={produtorInicial}
         isAdmin={isAdmin}
         damPrecisaRevisao={isCoordenador}
         service={servicoNoFormulario}

@@ -131,29 +131,40 @@ try {
   await pa.getByRole('combobox').filter({ hasText: '- CPF:' }).first().waitFor({ timeout: 20000 }).catch(() => {});
   ok(await pa.getByRole('combobox').filter({ hasText: '- CPF:' }).first().isVisible().catch(() => false), 'Atendimentos: Editar abre com o produtor e o CPF preenchidos');
 
+  // Produtores: busca em destaque; o número vem do banco e o CPF nunca vai para o endereço.
+  const ficha = () => pa.getByRole('dialog', { name: PRODUTOR });
   await pa.goto(`${BASE}/producers`);
-  await pa.getByText(PRODUTOR).first().waitFor({ timeout: 30000 }).catch(() => {});
-  ok(await pa.getByText(PRODUTOR).first().isVisible(), 'Produtores: lista mostra o produtor fictício');
-  // Busca, contagem e página vêm do banco; "Selecionar todos" marca só o que o filtro mostra.
-  const buscaPr = pa.getByPlaceholder('Buscar...');
+  await pa.getByRole('button', { name: /Todos$/ }).click({ timeout: 30000 });
+  ok(await ve(pa.getByRole('button', { name: `Ver ficha de ${PRODUTOR}` })), 'Produtores: lista mostra o produtor fictício');
+  const buscaPr = pa.getByLabel('Quem você procura?');
   await buscaPr.fill('11144477735');
-  await pa.getByText(PRODUTOR).first().waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
-  ok(await pa.getByText('Produtor Fora E2E').first().isVisible().catch(() => false)
-    && await pa.getByText(/^1 produtor\(es\)/).isVisible().catch(() => false), 'Produtores: busca por CPF sem pontos acha um');
-  await pa.getByLabel('Selecionar todos').click();
-  await pa.getByRole('button', { name: /Excluir 1 selecionado/ }).waitFor({ timeout: 15000 }).catch(() => {});
-  ok(await pa.getByRole('button', { name: /Excluir 1 selecionado/ }).isVisible().catch(() => false), 'Produtores: selecionar todos marca só os do filtro');
+  ok(await ve(pa.getByRole('heading', { name: '1 produtor', exact: true })) && await ve(pa.getByRole('button', { name: 'Ver ficha de Produtor Fora E2E' })), 'Produtores: busca por CPF sem pontos acha um');
+  ok(!/111\D*444\D*777/.test(decodeURIComponent(pa.url())), 'Produtores: o CPF buscado não aparece no endereço');
   await buscaPr.fill('FICTÍCIO E2E');
-  await pa.getByText(PRODUTOR).first().waitFor({ timeout: 15000 }).catch(() => {});
-  ok(!(await pa.getByRole('button', { name: /selecionado/ }).isVisible().catch(() => false)), 'Produtores: trocar a busca limpa a seleção');
-  await pa.getByRole('button', { name: 'Ver', exact: true }).first().click();
-  await pa.getByRole('button', { name: 'Editar' }).first().click({ timeout: 15000 });
-  ok(await pa.locator('input').filter({ visible: true }).evaluateAll((l) => l.some((i) => /ficticio e2e/i.test(i.value))).catch(() => false), 'Produtores: Editar abre com o cadastro preenchido');
-  await pa.keyboard.press('Escape');
+  await pa.getByRole('button', { name: `Ver ficha de ${PRODUTOR}` }).click({ timeout: 20000 });
+  ok(await ve(ficha().getByRole('region', { name: 'Soma do que foi finalizado' }).getByText('Entrega Alevinos E2E')), 'Produtores: a ficha soma o que foi finalizado');
+  await ficha().getByRole('button', { name: /^Gradagem E2E/ }).click({ timeout: 20000 });
+  ok(await pa.waitForURL((u) => u.pathname === '/services' && u.searchParams.get('detail') === 'e2e00000-0000-0000-0000-000000000004', { timeout: 20000 }).then(() => true, () => false)
+    && await ve(pa.getByRole('dialog')), 'Produtores: o atendimento do histórico abre com um toque');
+  await pa.goBack();
+  ok(await ve(ficha()), 'Produtores: voltar cai de novo na ficha');
+  await ficha().getByRole('button', { name: 'Editar', exact: true }).click({ timeout: 20000 });
+  ok(await ve(pa.getByLabel('Feiras')) && await pa.locator('input').filter({ visible: true }).evaluateAll((l) => l.some((i) => /ficticio e2e/i.test(i.value))).catch(() => false), 'Produtores: Editar abre com o cadastro preenchido');
+  await pa.getByLabel('Feiras').click();
+  await pa.getByRole('dialog').last().locator('button[type=submit]').click();
+  ok(await ve(ficha().getByRole('listitem').filter({ hasText: /^Feiras$/ })), 'Produtores: guarda para onde ele distribui');
+  await pa.goto(`${BASE}/producers?ver=mapa`);
+  ok(await ve(pa.locator('.leaflet-container')), 'Produtores: o mapa abre com a lista completa');
+  // A tela antiga continua disponível, com a seleção presa ao filtro.
   await pa.goto(`${BASE}/producers`);
-  await pa.getByRole('tab', { name: 'Mapa' }).click();
-  await pa.locator('.leaflet-container').first().waitFor({ timeout: 20000 }).catch(() => {});
-  ok(await pa.locator('.leaflet-container').first().isVisible().catch(() => false), 'Produtores: o mapa abre com a lista completa');
+  await pa.getByRole('button', { name: 'Mais opções' }).click({ timeout: 20000 });
+  await pa.getByRole('menuitem', { name: 'Usar Produtores antigo' }).click();
+  await pa.getByPlaceholder('Buscar...').fill('11144477735');
+  await ve(pa.getByText(/^1 produtor\(es\)/));
+  await pa.getByLabel('Selecionar todos').click();
+  ok(await ve(pa.getByRole('button', { name: /Excluir 1 selecionado/ })), 'Produtores (tela antiga): selecionar todos marca só os do filtro');
+  await pa.getByRole('button', { name: 'Usar Produtores novo' }).click();
+  ok(await ve(pa.getByLabel('Quem você procura?')), 'Produtores: ida e volta à tela antiga');
   // Entregas: o formulário só abre com o cadastro de produtores carregado.
   await pa.goto(`${BASE}/deliveries`);
   await pa.getByRole('button', { name: 'Nova Entrega' }).first().click({ timeout: 20000 });

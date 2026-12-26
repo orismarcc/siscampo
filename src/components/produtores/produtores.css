@@ -1,0 +1,61 @@
+/* Produtores: a busca manda na tela, como no balcão de atendimento. */
+.pro { --tom-verde: 113 45% 38%; --tom-ambar: 32 95% 38%; --tom-cinza: 215 20% 45%; --tom-azul: 221 83% 53%; --tom-lilas: 262 70% 58%; }
+.pro :is(button, a, input, select):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+.pro-ponto { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 3px; background: hsl(var(--tom)); }
+.pro-tag { display: inline-flex; max-width: 100%; align-items: center; gap: 7px; border: 1.5px solid hsl(var(--tom) / .45); border-radius: 8px; background: hsl(var(--tom) / .1); padding: 2px 9px; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.pro-ini { display: grid; width: 48px; height: 48px; flex: none; place-items: center; border: 1.5px solid hsl(113 28% 78%); border-radius: 14px; background: hsl(113 30% 95%); color: hsl(113 45% 24%); font-weight: 700; }
+.pro-ini.grande { width: 60px; height: 60px; font-size: 21px; }
+
+.pro-balcao { position: relative; border: 2px solid hsl(var(--primary)); border-radius: 20px; background: hsl(var(--card)); padding: 16px; }
+.pro-balcao input { height: 60px; border-width: 1.5px; border-radius: 14px; padding: 0 52px; font-size: 20px; font-weight: 600; }
+.pro-balcao input::placeholder { font-weight: 400; }
+.pro-balcao input::-webkit-search-cancel-button { display: none; }
+
+.pro-lista { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); }
+.pro-cartao { display: grid; grid-template-rows: 1fr auto; overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--card)); }
+.pro-cartao mark { border-radius: 4px; background: hsl(45 100% 80%); color: inherit; }
+.pro-pe { display: grid; grid-template-columns: 1fr 1.1fr 1.1fr; border-top: 1.5px solid hsl(var(--border)); }
+.pro-pe > * { display: flex; min-height: 50px; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; font-size: 15px; font-weight: 600; text-align: center; line-height: 1.15; }
+.pro-pe > * + * { border-left: 1.5px solid hsl(var(--border)); }
+.pro-pe .pro-ver { background: hsl(113 30% 95%); color: hsl(var(--primary)); }
+
+/* Histórico: uma linha do tempo. Cada passo é um botão que leva ao atendimento. */
+.pro-hist { display: grid; gap: 10px; margin-left: 8px; border-left: 3px solid hsl(var(--border)); padding-left: 16px; }
+.pro-hist li { position: relative; }
+.pro-hist li::before { content: ''; position: absolute; left: -25px; top: 19px; width: 15px; height: 15px; border: 3px solid hsl(var(--card)); border-radius: 50%; background: hsl(var(--tom)); }
+.pro-passo { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; border: 1.5px solid hsl(var(--border)); border-radius: 14px; background: hsl(var(--card)); padding: 11px 12px 11px 14px; text-align: left; }
+.pro-med { display: flex; flex-wrap: wrap; gap: 6px; }
+.pro-med > span { border-radius: 8px; background: hsl(113 30% 94%); padding: 3px 10px; font-size: 16px; }
+.pro-med b { font-variant-numeric: tabular-nums; }
+.pro-abrir { display: inline-flex; min-height: 40px; align-items: center; gap: 2px; border: 1.5px solid hsl(var(--primary) / .45); border-radius: 11px; background: hsl(113 30% 96%); padding: 0 6px 0 11px; color: hsl(var(--primary)); font-size: 15px; font-weight: 600; }
+.pro-soma { margin-top: 14px; border: 2px solid hsl(var(--primary)); border-radius: 16px; overflow: hidden; }
+.pro-soma > h3 { background: hsl(var(--primary)); padding: 9px 14px; color: #fff; font-size: 17px; font-weight: 700; }
+
+/* Caixas de para onde distribui */
+.pro-dest { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.pro-op { display: flex; min-height: 50px; cursor: pointer; align-items: center; gap: 10px; border: 1.5px solid hsl(var(--border)); border-radius: 12px; padding: 0 12px; font-size: 16px; }
+.pro-op:has(:checked) { border-color: hsl(var(--primary)); background: hsl(113 30% 95%); font-weight: 600; }
+.pro-op input { width: 22px; height: 22px; flex: none; accent-color: hsl(var(--primary)); }
+
+/* Fechar do formulário no tamanho do dedo */
+.pro-form > button.absolute { display: grid; width: 44px; height: 44px; top: 8px; right: 8px; place-items: center; }
+/* As peças antigas reaproveitadas ganham letra e botão do tamanho do dedo. */
+.pro-form :is(input:not([type='checkbox']), button[role='combobox']) { height: 48px; font-size: 16px; }
+.pro-form label { font-size: 15px; } .pro-form form p { font-size: 15px; }
+.pro-form button:not([role='combobox'], .absolute) { min-height: 48px; font-size: 15px; }
+.pro-props :is(p, span, div) { font-size: 15px; } .pro-props .rounded-lg { flex-wrap: wrap; border-width: 1.5px; border-radius: 14px; }
+.pro-props .rounded-lg > .flex-1 { flex-basis: 170px; } .pro-props .truncate { white-space: normal; }
+.pro-props button { min-width: 44px; min-height: 44px; font-size: 15px; }
+
+@media (hover: hover) {
+  .pro-cartao:hover, .pro-passo:hover { border-color: hsl(var(--primary)); }
+  .pro-pe > :not(:disabled):hover { background: hsl(113 30% 92%); }
+  .pro-passo:hover .pro-abrir { background: hsl(var(--primary)); color: #fff; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pro-cartao { transition: border-color .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .pro-passo, .pro-abrir, .pro-op, .pro-pe > * { transition: background-color .2s, border-color .2s, color .2s, transform .15s; }
+  .pro-cartao:has(> button:active), .pro-passo:active { transform: scale(.985); }
+  .pro-op:active { transform: scale(.98); }
+  @media (hover: hover) { .pro-cartao:hover { transform: translateY(-3px); } }
+}
