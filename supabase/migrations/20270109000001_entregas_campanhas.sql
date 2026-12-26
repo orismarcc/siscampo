@@ -132,10 +132,10 @@ b as materialized (
 ),
 lista as materialized (
   select b.*, row_number() over (order by
-      case when f.ordem = 'lugar' then public.texto_busca(lugar) end nulls last,
+      case when f.ordem = 'lugar' then public.texto_busca(b.lugar) end nulls last,
       case when f.ordem = 'maiores' then q end desc nulls last,
-      case when f.ordem = 'nome' or f.so = 'repetiram' then public.texto_busca(produtor) end,
-      (status = 'pending') desc, case when status = 'pending' then marcada end nulls last, case when f.ordem = 'lugar' then public.texto_busca(produtor) end, dia desc, created_at desc, id) as n
+      case when f.ordem = 'nome' or f.so = 'repetiram' then public.texto_busca(b.produtor) end,
+      (status = 'pending') desc, case when status = 'pending' then marcada end nulls last, case when f.ordem = 'lugar' then public.texto_busca(b.produtor) end, dia desc, created_at desc, id) as n
     from b, f where f.situacao is null or b.status = case f.situacao when 'falta' then 'pending' when 'entregue' then 'completed' end
 )
 select jsonb_build_object(
