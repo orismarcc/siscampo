@@ -250,7 +250,9 @@ export function AppLayout({ children }: AppLayoutProps) {
         {/* animate-fade-in só em md+: a animação de opacity promove a subtree
             inteira a uma camada GPU e causa ghosting/rastros de scroll em
             WebView Android (mesma classe de bug do card-interactive). */}
-        <main className="flex-1 p-3 sm:p-4 md:p-6 safe-area-bottom overflow-x-hidden">
+        {/* clip corta o que passa da largura sem criar outra rolagem. Com hidden, o miolo rola
+            sozinho por poucos pixels e prende o dedo; hidden fica só para navegador antigo. */}
+        <main className="min-w-0 flex-1 p-3 sm:p-4 md:p-6 safe-area-bottom overflow-x-hidden overflow-x-clip">
           <div className="md:animate-fade-in">
             {children}
           </div>
