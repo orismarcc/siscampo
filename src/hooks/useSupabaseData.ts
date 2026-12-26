@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyDbError } from '@/lib/dbErrors';
+import { MUDOU_DEPOIS, semMudarDepois } from '@/lib/edicaoAtendimento';
 import { Sentry } from '@/lib/sentry';
 import { fetchAllRows } from '@/lib/fetchAll';
 
@@ -909,14 +910,19 @@ export function useUpdateService() {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string; [key: string]: unknown }) => {
+    /** Com `antes` (o registro como a pessoa viu), só grava se ninguém mudou os mesmos campos depois. */
+    mutationFn: async ({ id, antes, ...updates }: { id: string; antes?: Record<string, unknown>; [key: string]: unknown }) => {
       const skipped: string[] = [];
 
       const result = await withMissingColumnRetry(
-        (p) => supabase.from('services').update(p).eq('id', id).select().single(),
+        (p) => {
+          const q = supabase.from('services').update(p).eq('id', id);
+          return antes ? (semMudarDepois(q as any, p, antes) as typeof q).select().maybeSingle() : q.select().single();
+        },
         updates as Record<string, unknown>,
         (col) => skipped.push(col),
       );
+      if (antes && !result) throw new Error(MUDOU_DEPOIS);
 
       if (skipped.length > 0) {
         toast({
@@ -934,6 +940,7 @@ export function useUpdateService() {
       toast({ title: 'Atendimento atualizado!' });
     },
     onError: (error: Error) => {
+      if (error.message === MUDOU_DEPOIS) queryClient.invalidateQueries({ queryKey: ['services'] });
       toast({ title: 'Erro ao atualizar atendimento', description: friendlyDbError(error), variant: 'destructive' });
     },
   });
