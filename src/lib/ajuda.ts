@@ -55,14 +55,17 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'Na barra do lote, verde é o que já foi entregue e amarelo é o que está reservado.',
   },
   '/producers': {
-    nome: 'Produtores', paraQue: 'É o cadastro dos produtores, com contato, propriedade e todo o histórico de cada um.',
+    nome: 'Produtores', paraQue: 'É o cadastro dos produtores, com contato, propriedade e tudo o que a Secretaria já fez para cada um.',
     tarefas: [
-      { como: 'Cadastrar um produtor', passos: ['Procure antes pelo nome ou CPF, para não repetir.', 'Toque em "Novo".', 'Preencha nome, CPF, telefone e assentamento e salve.'] },
-      { como: 'Ver o histórico', passos: ['Toque no nome do produtor.', 'Aparecem os atendimentos, as entregas e a situação das DAMs.'] },
-      { como: 'Juntar dois cadastros da mesma pessoa', passos: ['Abra o cadastro repetido.', 'Toque em "Unificar com outro cadastro".', 'Escolha o cadastro certo e confira com calma antes de confirmar.'] },
-      { como: 'Ver no mapa', passos: ['Toque na aba "Mapa".', 'Só aparece quem tem a localização cadastrada.'] },
+      { como: 'Achar um produtor', passos: ['Digite o nome, o CPF ou o telefone em "Quem você procura?".', 'No próprio cartão dá para chamar no WhatsApp ou fazer um pedido novo.', 'Toque em "Ver ficha" para ver o resto.'] },
+      { como: 'Ver o que já foi feito para ele', passos: ['Abra a ficha e desça até "Histórico".', 'Cada linha mostra a área, as horas ou a quantidade daquele serviço.', 'Toque na linha para abrir o atendimento ou a entrega.', 'No fim da lista aparece a soma de tudo o que foi finalizado.'] },
+      { como: 'Cadastrar um produtor', passos: ['Procure antes, para não repetir.', 'Toque em "Novo produtor".', 'Preencha nome, CPF, telefone e assentamento. O resto é se quiser.'] },
+      { como: 'Juntar dois cadastros da mesma pessoa', passos: ['Abra a ficha de um deles.', 'Toque em "Juntar cadastros" e escolha o outro.', 'Confira qual fica antes de confirmar. Dá para desfazer.'] },
+      { como: 'Ver no mapa', passos: ['Toque em "Ver no mapa".', 'Só aparece quem tem o ponto marcado no cadastro.'] },
     ],
+    dica: 'Quem tem atendimento ou entrega não pode ser excluído, para o histórico não se perder.',
   },
+
   '/operators': {
     nome: 'Colaboradores', paraQue: 'Reúne quem usa o sistema, os responsáveis técnicos e quem indica atendimentos.',
     tarefas: [
@@ -269,7 +272,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];

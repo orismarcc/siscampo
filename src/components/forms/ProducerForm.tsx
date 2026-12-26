@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -40,25 +40,35 @@ import { useGeolocation } from '@/hooks/useGeolocation';
 import { useToast } from '@/hooks/use-toast';
 import { ProdutoresParecidosAviso } from '@/components/ProdutoresParecidosAviso';
 import { MapPin, Loader2, Map as MapIcon } from 'lucide-react';
+import { DESTINOS } from '@/lib/produtores';
 import { EscolherNoMapaDialog } from '@/components/mapa/EscolherNoMapaDialog';
 
-const producerSchema = z.object({
+// CPF que não confere ou telefone vazio que já estavam no cadastro não travam a edição dos outros campos.
+const esquema = (cpfAntes?: string | null, foneAntes?: string | null) => z.object({
   name: z.string().min(3, 'Nome deve ter pelo menos 3 caracteres').max(100, 'Nome muito longo'),
   cpf: z
     .string()
     .min(11, 'Documento inválido')
     .max(18, 'Documento inválido')
-    .refine(isValidDocument, 'CPF ou CNPJ inválido (dígitos verificadores incorretos)'),
-  phone: z.string().min(10, 'Telefone inválido').max(15, 'Telefone inválido'),
+    .refine((v) => isValidDocument(v) || (!!cpfAntes && onlyDigits(v) === onlyDigits(cpfAntes)), 'CPF ou CNPJ inválido (dígitos verificadores incorretos)'),
+  phone: z.string().max(15, 'Telefone inválido').refine((v) => v.length >= 10 || (foneAntes !== undefined && v === (foneAntes ?? '')), 'Telefone inválido'),
   settlementId: z.string().min(1, 'Selecione um assentamento'),
   glebaId: z.string().optional(),
   locationName: z.string().optional(),
   latitude: z.string().optional(),
   longitude: z.string().optional(),
   caf: z.string().optional(),
+  distribui: z.array(z.string()).optional(),
+  distribuiOutro: z.string().max(60, 'Use até 60 letras').optional(),
+}).superRefine((d, ctx) => {
+  // Os dois números juntos, com ponto ou vírgula, dentro do mapa.
+  const ler = (v?: string) => Number(String(v).trim().replace(',', '.'));
+  ([['latitude', d.latitude, d.longitude, 90], ['longitude', d.longitude, d.latitude, 180]] as const).forEach(([campo, valor, outro, limite]) => {
+    if (valor?.trim() ? !(Math.abs(ler(valor)) <= limite) : outro?.trim()) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [campo], message: valor?.trim() ? 'Confira este número' : 'Preencha os dois ou deixe os dois vazios' });
+  });
 });
 
-type ProducerFormData = z.infer<typeof producerSchema>;
+export type ProducerFormData = z.infer<ReturnType<typeof esquema>>;
 
 interface GlebaOption {
   id: string;
@@ -73,7 +83,13 @@ interface ProducerFormProps {
   settlements: Settlement[];
   locations: Location[];
   glebas?: GlebaOption[];
-  onSubmit: (data: ProducerFormData) => void;
+  /** Devolvendo false, o formulário continua aberto com o que foi digitado. */
+  onSubmit: (data: ProducerFormData) => void | Promise<boolean>;
+  /** Mostra as caixas de para onde o produtor distribui. */
+  comDistribui?: boolean;
+  nomeInicial?: string;
+  /** Campo que a pessoa veio preencher. */
+  foco?: 'mapa' | 'caf' | 'distribui';
 }
 
 export function ProducerForm({
@@ -83,8 +99,13 @@ export function ProducerForm({
   settlements,
   locations,
   glebas = [],
-  onSubmit
+  onSubmit,
+  comDistribui = false,
+  nomeInicial = '',
+  foco,
 }: ProducerFormProps) {
+  const caixa = useRef<HTMLDivElement>(null);
+  const [gravando, setGravando] = useState(false);
   // Tipo de documento: detectado pelo nº de dígitos (14 = CNPJ, senão CPF)
   const [docType, setDocType] = useState<DocType>('cpf');
   // Marcar localização — usa o MESMO hook do início de atendimento do operador
@@ -93,9 +114,9 @@ export function ProducerForm({
   const { toast } = useToast();
 
   const form = useForm<ProducerFormData>({
-    resolver: zodResolver(producerSchema),
+    resolver: zodResolver(esquema(producer?.cpf, producer ? producer.phone ?? '' : undefined)),
     defaultValues: {
-      name: producer?.name?.toUpperCase() || '',
+      name: producer?.name?.toUpperCase() || nomeInicial.toUpperCase(),
       cpf: producer?.cpf || '',
       phone: producer?.phone || '',
       settlementId: producer?.settlementId || '',
@@ -104,11 +125,13 @@ export function ProducerForm({
       latitude: (producer as any)?.latitude?.toString() || '',
       longitude: (producer as any)?.longitude?.toString() || '',
       caf: (producer as any)?.caf || '',
+      distribui: (producer as any)?.distribui ?? [],
+      distribuiOutro: (producer as any)?.distribuiOutro || '',
     },
   });
 
   // "Procurar no mapa": escolhe o ponto clicando no mapa e preenche os campos.
-  const [mapaAberto, setMapaAberto] = useState(false);
+  const [mapaAberto, setMapaAberto] = useState(foco === 'mapa');
   const coordAtual = () => {
     const lat = Number(String(form.getValues('latitude') || '').replace(',', '.'));
     const lng = Number(String(form.getValues('longitude') || '').replace(',', '.'));
@@ -145,11 +168,13 @@ export function ProducerForm({
         latitude: (producer as any)?.latitude?.toString() || '',
         longitude: (producer as any)?.longitude?.toString() || '',
         caf: (producer as any)?.caf || '',
+        distribui: (producer as any)?.distribui ?? [],
+        distribuiOutro: (producer as any)?.distribuiOutro || '',
       });
     } else {
       setDocType('cpf');
       form.reset({
-        name: '',
+        name: nomeInicial.toUpperCase(),
         cpf: '',
         phone: '',
         settlementId: '',
@@ -158,9 +183,11 @@ export function ProducerForm({
         latitude: '',
         longitude: '',
         caf: '',
+        distribui: [],
+        distribuiOutro: '',
       });
     }
-  }, [producer, form]);
+  }, [producer, form, nomeInicial]);
 
   // Glebas do assentamento selecionado (a gleba é sempre ligada ao assentamento)
   const selectedSettlementId = form.watch('settlementId');
@@ -168,14 +195,22 @@ export function ProducerForm({
 
   // Ao trocar de assentamento, limpa a gleba se ela não pertencer ao novo assentamento
   useEffect(() => {
+    if (!glebas.length) return; // ainda não carregou: não apaga a gleba que já está no cadastro
     const current = form.getValues('glebaId');
     if (current && !glebas.some((g) => g.id === current && g.settlementId === selectedSettlementId)) {
       form.setValue('glebaId', '');
     }
   }, [selectedSettlementId, glebas, form]);
 
-  const handleSubmit = (data: ProducerFormData) => {
-    onSubmit(data);
+  const handleSubmit = async (dados: ProducerFormData) => {
+    const ponto = (v?: string) => v?.trim().replace(',', '.');
+    const r = onSubmit({ ...dados, latitude: ponto(dados.latitude), longitude: ponto(dados.longitude) });
+    if (r) {
+      setGravando(true);
+      const deu = await r;
+      setGravando(false);
+      if (!deu) return;
+    }
     form.reset();
     onOpenChange(false);
   };
@@ -200,7 +235,8 @@ export function ProducerForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
+      <DialogContent ref={caixa} className={`sm:max-w-[600px] max-h-[90vh] overflow-y-auto${comDistribui ? ' pro-form' : ''}`}
+        onOpenAutoFocus={(e) => { const alvo = foco && foco !== 'mapa' && caixa.current?.querySelector<HTMLElement>(foco === 'caf' ? 'input[name=caf]' : '.pro-dest input'); if (alvo) { e.preventDefault(); alvo.focus(); alvo.scrollIntoView({ block: 'center' }); } }}>
         <DialogHeader>
           <DialogTitle>{producer ? 'Editar Produtor' : 'Novo Produtor'}</DialogTitle>
         </DialogHeader>
@@ -367,6 +403,16 @@ export function ProducerForm({
               )}
             />
 
+            {comDistribui && (
+              <fieldset>
+                <legend className="mb-2 text-[15px] font-medium">Para onde distribui (se quiser informar)</legend>
+                <div className="pro-dest">
+                  {DESTINOS.map((d) => <label key={d.id} className="pro-op"><input type="checkbox" value={d.id} {...form.register('distribui')} />{d.nome}</label>)}
+                </div>
+                {form.watch('distribui')?.includes('outro') && <Input className="mt-2" maxLength={60} aria-label="Qual outro lugar?" placeholder="Qual outro lugar?" {...form.register('distribuiOutro')} />}
+              </fieldset>
+            )}
+
             {/* GPS Coordinates Section */}
             <div className="border rounded-lg p-4 bg-muted/30">
               <p className="text-sm font-medium mb-1">Coordenadas GPS da propriedade principal (opcional)</p>
@@ -451,7 +497,8 @@ export function ProducerForm({
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                 Cancelar
               </Button>
-              <Button type="submit">
+              <Button type="submit" disabled={gravando}>
+                {gravando && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
                 {producer ? 'Salvar' : 'Cadastrar'}
               </Button>
             </div>

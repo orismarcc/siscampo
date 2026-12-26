@@ -64,6 +64,10 @@ export function friendlyDbError(error: unknown): string {
     return msg.replace(/^.*?ERROR:\s*/i, '');
   }
 
+  if (/update or delete on table "producers" violates foreign key/i.test(msg)) {
+    return 'Este produtor tem atendimentos ou entregas e não pode ser excluído. Se for cadastro repetido, use Juntar cadastros.';
+  }
+
   // Frota/Trânsito: exclusão bloqueada para preservar o histórico
   if (/update or delete on table "machinery" violates foreign key/i.test(msg)) {
     return 'Este item tem histórico (abastecimentos, manutenções, documentos, viagens ou multas) e não pode ser excluído. Para tirá-lo de uso, inative-o.';

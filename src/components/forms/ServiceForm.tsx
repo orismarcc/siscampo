@@ -95,6 +95,8 @@ interface TechnicianOption {
 }
 
 interface ServiceFormProps {
+  /** Pedido novo aberto pela ficha do produtor: já vem com ele escolhido. */
+  produtorInicial?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isAdmin?: boolean;
@@ -339,6 +341,7 @@ export function ServiceForm({
   producerProperties = [],
   damPrecisaRevisao = false,
   onSubmit,
+  produtorInicial = '',
 }: ServiceFormProps) {
   const [hasAppointment, setHasAppointment] = useState(false);
   const [damReceiptFile, setDamReceiptFile] = useState<File | null>(null);
@@ -348,7 +351,7 @@ export function ServiceForm({
   const form = useForm<ServiceFormData>({
     resolver: zodResolver(serviceSchema),
     defaultValues: {
-      producerId: '',
+      producerId: produtorInicial,
       propertyId: '',
       demandTypeId: '',
       workedArea: 0,
@@ -474,7 +477,7 @@ export function ServiceForm({
     } else {
       setHasAppointment(false);
       form.reset({
-        producerId: '',
+        producerId: produtorInicial,
         propertyId: '',
         demandTypeId: '',
         workedArea: 0,
@@ -504,7 +507,7 @@ export function ServiceForm({
       setDamReceiptFile(null);
       setLimestoneOrderFile(null);
     }
-  }, [service, form]);
+  }, [service, form, produtorInicial]);
 
   // Operador fora do lugar de costume: pode ir, e dá para incluir o lugar no cadastro dele.
   const [passarAAtender, setPassarAAtender] = useState(false);
