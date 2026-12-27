@@ -215,10 +215,11 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'Aqui é só consulta. Nada pode ser mudado por esta tela.',
   },
   '/settings': {
-    nome: 'Configurações', paraQue: 'São os seus dados, a sua senha e a instalação do aplicativo no celular.',
+    nome: 'Configurações', paraQue: 'São os seus dados, a sua senha e a instalação do Siscampo no celular.',
     tarefas: [
-      { como: 'Trocar a senha', passos: ['Em "Alterar Senha", escreva a nova senha duas vezes.', 'Salve. Use pelo menos 6 caracteres e não repasse a ninguém.'] },
-      { como: 'Colocar o Siscampo na tela do celular', passos: ['Toque em "Adicionar à tela inicial".', 'Se o botão não aparecer, abra o menu do navegador e escolha essa mesma opção.'] },
+      { como: 'Mudar o nome ou a foto', passos: ['Toque em "Editar dados".', 'A foto é guardada na hora. O nome, só depois de tocar em "Salvar".'] },
+      { como: 'Trocar a senha', passos: ['Toque em "Trocar senha" e escreva a nova senha duas vezes.', 'Use pelo menos 6 caracteres e não repasse a ninguém.'] },
+      { como: 'Colocar o Siscampo na tela do celular', passos: ['Toque em "Siscampo no celular" e em "Colocar na tela inicial".', 'Se o botão não aparecer, siga os passos do seu aparelho, na mesma janela.'] },
     ],
     dica: 'O e-mail e a função só podem ser mudados pela equipe interna.',
   },
@@ -281,7 +282,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'], '/settings': ['siscampo:configuracoes', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho.startsWith('/associacoes/') ? '/associacoes' : caminho] ?? [];
