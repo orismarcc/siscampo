@@ -233,11 +233,14 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'Só aparece para escolher quem faz aquele serviço. O Assistente de Campo consulta as filas, mas não passa atendimentos.',
   },
   '/import': {
-    nome: 'Importar planilha', paraQue: 'Cadastra vários atendimentos de uma vez a partir do Excel.',
+    nome: 'Importar planilha', paraQue: 'Cadastra vários atendimentos de uma vez a partir do Excel. Nada entra antes de você conferir.',
     tarefas: [
-      { como: 'Importar', passos: ['Toque em "Baixar modelo .xlsx" e preencha sem mudar as colunas.', 'Envie o arquivo.', 'Confira quantas linhas estão prontas, com erro ou repetidas.', 'Só então confirme a importação.'] },
-      { como: 'Corrigir erros', passos: ['Baixe o relatório de validação.', 'Arrume as linhas no Excel e envie de novo.'] },
+      { como: 'Importar', passos: ['Toque em "Baixar o modelo" e preencha sem mudar os títulos das colunas.', 'Toque em "Escolher arquivo".', 'Responda o que aparecer em "O que precisa de você".', 'Confira quantos entram e toque em "Importar".'] },
+      { como: 'Resolver uma dúvida', passos: ['Toque na resposta certa ou escolha da lista. Ela vale para todas as linhas com o mesmo problema.', 'Para mudar, toque na resposta de novo.', 'O que ficar sem resposta e estiver em "não entram sem corrigir" fica de fora.'] },
+      { como: 'Entender os repetidos', passos: ['Mesmo produtor, mesmo serviço e mesma data contam como repetido.', 'Eles ficam de fora sozinhos.', 'Se foram dois serviços de verdade, toque em "Entrar mesmo assim".'] },
+      { como: 'Aproveitar as linhas que ficaram de fora', passos: ['Depois de importar, toque em "Baixar as de fora".', 'Arrume no Excel. O motivo está na última coluna.', 'Envie esse arquivo.'] },
     ],
+    dica: 'Produtor que ainda não está no cadastro precisa de CPF para ser criado.',
   },
   '/operator': {
     nome: 'Meus Atendimentos', paraQue: 'Aqui ficam os serviços que você vai fazer.',
@@ -282,7 +285,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'], '/settings': ['siscampo:configuracoes', 'antiga'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'], '/settings': ['siscampo:configuracoes', 'antiga'], '/import': ['siscampo:importar', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho.startsWith('/associacoes/') ? '/associacoes' : caminho] ?? [];
