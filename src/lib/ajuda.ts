@@ -186,9 +186,11 @@ const AJUDA: Record<string, AjudaDaPagina> = {
   '/sefaz': {
     nome: 'SEFAZ', paraQue: 'Registra os atendimentos fiscais: notas, boletos de GTA e declarações.',
     tarefas: [
-      { como: 'Registrar um atendimento', passos: ['Ache o produtor ou toque em "Novo Produtor".', 'Toque em "Adicionar Atendimento".', 'Escolha o tipo e a data e salve.'] },
-      { como: 'Anexar o comprovante do mês', passos: ['Abra a aba "Atendimentos".', 'Ache o mês e anexe o PDF.'] },
-      { como: 'Ver os totais', passos: ['Abra a aba "Análises".', 'Escolha o mês de referência e compare os últimos 6 meses.'] },
+      { como: 'Registrar quem chegou', passos: ['Digite o nome em "Quem chegou?".', 'Toque em "Nota Fiscal". Para outro serviço, outro dia ou várias de uma vez, toque em "Outro".', 'Errou? Toque em "Desfazer" no aviso.'] },
+      { como: 'Cadastrar uma pessoa', passos: ['Toque em "Nova pessoa".', 'Preencha o nome e o documento e guarde. O registro abre em seguida.'] },
+      { como: 'Passar uma lista de papel', passos: ['Toque no mês, no quadro do ano.', 'Toque em "Passar uma lista" e confira o dia e o serviço.', 'Digite cada nome e toque na pessoa, ou aperte Enter.'] },
+      { como: 'Anexar a folha assinada', passos: ['Toque no mês, no quadro do ano.', 'Toque em "Anexar foto ou PDF".'] },
+      { como: 'Mudar ou tirar um atendimento', passos: ['Toque nele, na lista do dia ou na ficha da pessoa.', 'Mude e guarde, ou toque em "Tirar este atendimento".'] },
     ],
   },
   '/calendar': {
@@ -277,7 +279,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];
