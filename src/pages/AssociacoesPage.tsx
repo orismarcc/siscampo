@@ -46,7 +46,7 @@ function Associacoes({ usarAntiga }: { usarAntiga: () => void }) {
     && (!t || [a.nome, a.sigla, a.presidente_nome, lugar(a.settlement_id)].some((x) => normalizeText(x ?? '').includes(t)) || (digitos.length >= 3 && !/[a-z]/i.test(busca) && (a.cnpj ?? '').includes(digitos))))
     .sort((a, b) => Number(a.situacao === 'inativa') - Number(b.situacao === 'inativa') || regularidades.get(b.id)!.percentual - regularidades.get(a.id)!.percentual || a.nome.localeCompare(b.nome));
   const sites = [...itens].filter((i) => i.ativo && siteOficial(i.link_oficial)).sort((a, b) => a.ordem - b.ordem), ranking = calcularMetricas((uso.data ?? []).filter((x) => x.data_atendimento.startsWith(String(ano)))).porAssociacao.filter((x) => associacoes.some((a) => a.id === x.chave)).slice(0, 8);
-  const novaBotao = <Button className="vivo-tecla h-12 px-4 text-base" disabled={!doc.pronto} onClick={() => setNova(true)}><Plus aria-hidden className="mr-1.5 h-5 w-5" />Nova<span className="max-[479px]:sr-only">&nbsp;associação</span></Button>;
+  const novaBotao = <Button className="vivo-tecla h-12 px-4 text-base" disabled={!doc.pronto} onClick={() => setNova(true)}><Plus aria-hidden className="h-5 w-5" />Nova<span className="max-[479px]:sr-only">associação</span></Button>;
   const semNada = doc.pronto && ativas.length > 0 && doc.documentos.length === 0;
 
   if (pedidos) return (
