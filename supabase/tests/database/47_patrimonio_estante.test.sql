@@ -44,7 +44,7 @@ reset role; select pg_temp.sou('coord'); set local role authenticated;
 
 -- Os cartões e os filtros.
 select is((select string_agg(lower(btrim(x->>'nome')) || ' ' || (x->>'n') || '/' || (x->>'sem_lugar'), ', ' order by n) from jsonb_array_elements(public.patrimonio_estante('{"busca":"zq47"}')->'cartoes') with ordinality t(x, n)), 'resfriador zq47 2/1, banco zq47 1/0, cadeira zq47 1/0, resfriador zq47 1/1', 'junta o mesmo nome e tipo, com foto primeiro e sem os que tiveram baixa');
-select is((select concat_ws('/', x->>'menor', x->>'maior', x->>'foto') from jsonb_array_elements(public.patrimonio_estante('{"busca":"zq47"}')->'cartoes') x where (x->>'n')::int = 2), '1000/3000/https://exemplo.local/a.jpg', 'do menor ao maior valor, com a foto que existir');
+select is((select concat_ws('/', (x->>'menor')::numeric::int, (x->>'maior')::numeric::int, x->>'foto') from jsonb_array_elements(public.patrimonio_estante('{"busca":"zq47"}')->'cartoes') x where (x->>'n')::int = 2), '1000/3000/https://exemplo.local/a.jpg', 'do menor ao maior valor, com a foto que existir');
 select is(public.patrimonio_estante('{"busca":"zq47","tipo":"Móvel"}')->'abas', '{"Móvel": 1, "Outro": 1, "Sem tipo": 1, "Equipamento": 2}'::jsonb, 'as abas não mudam com o tipo escolhido');
 select is(public.patrimonio_estante('{"busca":"zq47"}', 1)->>'total', '4', 'em partes, o total continua inteiro');
 select is(jsonb_array_length(public.patrimonio_estante('{"busca":"zq47"}', 1)->'cartoes'), 1, 'e vem só a parte pedida');
