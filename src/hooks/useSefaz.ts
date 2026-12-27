@@ -52,7 +52,8 @@ export const useMudar = () => useGravar(async (p: { id: string; r: Omit<Registro
   return data.updated_at;
 });
 /** Cria ou edita a pessoa. Devolve o id. */
-export const useGuardarPessoa = () => useGravar(async (p: { id: string | null; dados: DadosDaPessoa }): Promise<string> => {
+export const useGuardarPessoa = () => useGravar(async (p: { id: string | null; dados: Partial<DadosDaPessoa> }): Promise<string> => {
+  if (p.id && !Object.keys(p.dados).length) return p.id;
   const t = banco.from('sefaz_producers'), { data, error } = await (p.id ? t.update(p.dados).eq('id', p.id) : t.insert(p.dados)).select('id').maybeSingle();
   if (error) throw error;
   if (!data) throw { message: 'SEFAZ: esta pessoa não existe mais. A lista foi atualizada.' };

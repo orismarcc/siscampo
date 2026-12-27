@@ -21,7 +21,7 @@ vi.mock('@/integrations/supabase/client', () => {
     sefaz_registrar: (a: any) => { b.fez.push(['registrar', a]); if (b.recusa) throw { message: b.recusa }; if (b.ja && !a._mesmo_assim) return { ids: [], ja: b.ja }; const ids = Array.from({ length: a._quantas }, (_, i) => `${a._registro}${i}`); b.s = [...b.s, ...ids.map((id) => ({ id, pessoa: a._pessoa, nome: P.find((p) => p.id === a._pessoa)!.nome, lugar: null, tipo: a._tipo, dia: a._dia, nota: null, criado: null }))]; return { ids, ja: b.ja }; },
   };
   const promessa = (ler: () => any) => { const c: any = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok: any, no: any) => Promise.resolve().then(() => { try { return { data: ler(), error: null }; } catch (error) { return { data: null, error }; } }).then(ok, no) : () => c) }); return c; };
-  const from = (t: string) => { let que = '', dado: any, ids: any; const ler = () => { if (t !== 'sefaz_services') return t === 'sefaz_producers' && que ? (b.fez.push([que, t, dado ?? ids]), { id: 'p1' }) : []; b.fez.push([que, dado ?? ids]); if (que === 'delete') { const l = b.s.filter((x) => [ids].flat().includes(x.id)); b.s = b.s.filter((x) => !l.includes(x)); return l; } if (que === 'insert') { b.s = [...b.s, ...dado]; return null; } return { updated_at: 'v2' }; };
+  const from = (t: string) => { let que = '', dado: any, ids: any; const ler = () => { if (t === 'sefaz_producers' && !que) return { name: 'RUTE EXEMPLO', cpf: '48', phone: null, settlement_id: null, location: 'Km 3' }; if (t !== 'sefaz_services') return t === 'sefaz_producers' ? (b.fez.push([que, t, dado ?? ids]), { id: 'p1' }) : []; b.fez.push([que, dado ?? ids]); if (que === 'delete') { const l = b.s.filter((x) => [ids].flat().includes(x.id)); b.s = b.s.filter((x) => !l.includes(x)); return l; } if (que === 'insert') { b.s = [...b.s, ...dado]; return null; } return { updated_at: 'v2' }; };
     const c: any = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok: any, no: any) => promessa(ler).then(ok, no) : (...a: any[]) => { if (['insert', 'update', 'delete'].includes(String(k))) { que = String(k); dado = a[0]; } if (k === 'in' || (k === 'eq' && a[0] === 'id')) ids = a[1]; return c; }) }); return c; };
   return { supabase: { rpc: (n: string, a: any) => promessa(() => rpcs[n](a)), from, storage: { from: () => ({}) } } };
 });
@@ -61,6 +61,9 @@ describe('SEFAZ', () => {
   it('a ficha esconde o documento, leva a Produtores e só exclui quem não tem atendimento', async () => {
     const t = abrir('/sefaz?pessoa=p1'); expect(await screen.findByText('final 00')).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Excluir este cadastro' })).toBeNull(); await clicar('Abrir o cadastro'); expect(onde()).toBe('/producers?produtor=x9'); t.unmount();
     b.total = 0; abrir('/sefaz?pessoa=p1'); await clicar('Excluir este cadastro'); expect(b.fez).toEqual([]); await clicar('Excluir'); await waitFor(() => expect(b.fez).toEqual([['delete', 'sefaz_producers', 'p1']]));
+  });
+  it('editar grava só o campo que mudou', async () => {
+    abrir('/sefaz?pessoa=p1'); await clicar('Editar dados'); fireEvent.change(await screen.findByLabelText('Localidade'), { target: { value: 'Km 9' } }); await clicar('Guardar'); await waitFor(() => expect(b.fez).toEqual([['update', 'sefaz_producers', { location: 'Km 9' }]]));
   });
   it('tirar devolve a linha inteira ao desfazer', async () => {
     abrir(); await clicar(RAPIDO); await clicar(/RUTE EXEMPLO.*Abrir/); const era = b.s[0]; await clicar('Tirar este atendimento'); await waitFor(() => expect(b.s).toEqual([]));

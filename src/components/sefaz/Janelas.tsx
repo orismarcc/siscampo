@@ -78,12 +78,16 @@ export function JanelaFicha({ id, de, gravando, fechar, registrar, editar, abrir
 }
 
 /** Cadastro novo ou edição. Só fecha depois que o banco confirma. */
-export function JanelaPessoa({ id, nome = '', de, gravando, erro, fechar, guardar }: { id: string | null; nome?: string; de: HTMLElement | null; gravando: boolean; erro: string; fechar: () => void; guardar: (d: DadosDaPessoa) => void }) {
-  const { data: antes, isError, isLoading, refetch } = usePessoaParaEditar(id), { data: lugares = [], isError: semLugares } = useSettlements();
+export function JanelaPessoa({ id, nome = '', de, gravando, erro, fechar, guardar }: { id: string | null; nome?: string; de: HTMLElement | null; gravando: boolean; erro: string; fechar: () => void; guardar: (d: Partial<DadosDaPessoa>) => void }) {
+  const { data: lido, isError, isLoading, refetch } = usePessoaParaEditar(id), { data: lugares = [], isError: semLugares } = useSettlements();
   const [d, setD] = useState<DadosDaPessoa | null>(id ? null : { name: nome.toUpperCase(), cpf: '', phone: '', settlement_id: '', location: '' }), [doc, setDoc] = useState<DocType>('cpf'), [falta, setFalta] = useState('');
-  useEffect(() => { if (id && antes) { setD((x) => x ?? { ...antes }); setDoc(detectDocType(antes.cpf)); } }, [id, antes]);
+  // O que estava escrito quando a janela abriu: a comparação é sempre com isto.
+  const [antes, setAntes] = useState<DadosDaPessoa | null>(null);
+  useEffect(() => { if (id && lido && !antes) { setAntes(lido); setD({ ...lido }); setDoc(detectDocType(lido.cpf)); } }, [id, lido, antes]);
   const por = (x: Partial<DadosDaPessoa>) => { setFalta(''); setD((v) => v && { ...v, ...x }); };
-  const enviar = () => { if (!d || gravando) return; const e = erroNaPessoa(d, antes); setFalta(e ?? ''); if (!e) guardar({ name: d.name.trim().replace(/\s+/g, ' ').toUpperCase(), cpf: d.cpf?.trim() || null, phone: d.phone?.trim() || null, settlement_id: d.settlement_id || null, location: d.location?.trim() || null }); };
+  const enviar = () => { if (!d || gravando) return; const e = erroNaPessoa(d, antes); setFalta(e ?? ''); if (e) return; const x: DadosDaPessoa = { name: d.name.trim().replace(/\s+/g, ' ').toUpperCase(), cpf: d.cpf?.trim() || null, phone: d.phone?.trim() || null, settlement_id: d.settlement_id || null, location: d.location?.trim() || null };
+    // Na edição vai só o que mudou: não apaga o que outra pessoa guardou em outro campo.
+    guardar(id && antes ? Object.fromEntries(Object.entries(x).filter(([k]) => (d[k as keyof DadosDaPessoa] ?? '') !== (antes[k as keyof DadosDaPessoa] ?? ''))) : x); };
   const campo = (k: 'name' | 'cpf' | 'phone' | 'location', t: string, x: object = {}) => <div className="mt-4 space-y-2"><Label htmlFor={`sef-${k}`} className="text-base font-bold">{t}</Label><Input id={`sef-${k}`} autoComplete="off" className="h-12 text-base" value={d?.[k] ?? ''} onChange={(e) => por({ [k]: e.target.value })} {...x} /></div>;
   return (
     <Janela aberta fechar={() => { if (!gravando) fechar(); }} de={de} titulo={id ? 'Editar dados' : 'Nova pessoa'} pe={d ? <>

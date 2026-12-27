@@ -99,7 +99,7 @@ function Sefaz({ usarAntiga }: { usarAntiga: () => void }) {
   const registrar = (p: { id: string; nome: string }) => async (r: Registro, mesmoAssim: boolean) => { const x = await umPorVez(() => mandar(p.id, r, mesmoAssim)); if (x?.ids.length) { fechar(); setTexto(''); setBusca(''); avisaRegistro(p.nome, r, x); } return x; };
   const mudar = (a: Atendimento) => async (r: Registro) => { const v = await umPorVez(() => muda.mutateAsync({ id: a.id, r })); if (v) { setNovos([a.id]); fechar(); avisar('Guardado', a.nome, () => muda.mutateAsync({ id: a.id, r: { tipo: a.tipo, dia: a.dia, nota: a.nota ?? '' }, versao: v })); } };
   const tirar = (a: Atendimento) => async () => { const l = await umPorVez(() => tira.mutateAsync([a.id])); if (l) { fechar(); avisar('Atendimento tirado', `${a.tipo}: ${a.nome}`, () => devolve.mutateAsync(l)); } };
-  const guardarPessoa = (x: Extract<Aberta, { que: 'pessoa' }>) => async (dados: DadosDaPessoa) => {
+  const guardarPessoa = (x: Extract<Aberta, { que: 'pessoa' }>) => async (dados: Partial<DadosDaPessoa>) => {
     const id = await umPorVez(() => guarda.mutateAsync({ id: x.id, dados })); if (!id) return;
     toast({ title: x.id ? 'Dados guardados' : 'Pessoa cadastrada' });
     // Cadastro novo segue direto para o registro; vindo da lista de papel, volta para ela.
