@@ -175,11 +175,12 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'Sem sinal, pode registrar do mesmo jeito. O celular guarda e envia quando a internet voltar.',
   },
   '/patrimony': {
-    nome: 'Patrimônio', paraQue: 'É a lista dos bens da secretaria, com número, valor, estado e onde estão.',
+    nome: 'Patrimônio', paraQue: 'É a estante dos bens da secretaria, com foto, número, valor, estado e onde estão. Os de mesmo nome ficam num cartão só.',
     tarefas: [
-      { como: 'Cadastrar um bem', passos: ['Toque em "Novo Bem".', 'Informe nome, número do patrimônio, categoria e estado e salve.'] },
-      { como: 'Registrar que um bem mudou de lugar', passos: ['Ache o bem na lista.', 'Toque em "Registrar movimentação" e preencha.'] },
-      { como: 'Achar um bem', passos: ['Busque pelo nome ou pelo número municipal ou estadual.', 'Use os filtros de condição e de aquisição.'] },
+      { como: 'Achar um bem', passos: ['Busque pelo nome, número, lugar ou pessoa.', 'Toque no tipo ou escolha uma situação, como "Sem lugar".', 'Se o cartão tiver várias unidades, toque nele e escolha o número.'] },
+      { como: 'Dizer onde está ou mudar de lugar', passos: ['Abra a ficha do bem.', 'Toque em "Dizer onde está" ou "Mudar de lugar".', 'Escolha o lugar, a pessoa e o estado e guarde. Dá para desfazer logo depois.'] },
+      { como: 'Cadastrar um bem', passos: ['Toque em "Novo bem".', 'Informe nome, número do patrimônio e tipo e salve.'] },
+      { como: 'Dar baixa', passos: ['Abra a ficha e toque em "Dar baixa".', 'O bem sai da estante e da soma, mas continua guardado em "Com baixa".'] },
     ],
   },
   '/sefaz': {
@@ -276,7 +277,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];

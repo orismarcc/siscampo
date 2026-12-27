@@ -17,8 +17,8 @@ export function friendlyDbError(error: unknown): string {
   if (/O dinheiro deste atendimento já foi devolvido|Confira a data do pagamento/i.test(msg)) return msg;
   if (/services_posto_completo/i.test(msg)) return 'Para salvar o pagamento no posto, informe valor, data e comprovante.';
 
-  // Entregas e passagem de atendimentos: o banco já responde em português
-  const pronta = /^(?:Entrega|Atendimento): (.)(.*)$/s.exec(msg);
+  // Entregas, passagem de atendimentos e patrimônio: o banco já responde em português
+  const pronta = /^(?:Entrega|Atendimento|Patrimônio): (.)(.*)$/s.exec(msg);
   if (pronta) return pronta[1].toUpperCase() + pronta[2];
 
   // Rede (Safari/iOS usa "Load failed"; Chrome "Failed to fetch")

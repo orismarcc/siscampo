@@ -284,6 +284,27 @@ try {
   await pa.getByRole('button', { name: 'Usar a tela nova' }).click({ timeout: 20000 });
   ok(await ve(pa.getByText('Prontos, mas sem quem atenda')), 'Por operador: ida e volta à tela antiga');
 
+  // ─── Patrimônio: cadastrar, dizer onde está, desfazer e a tela antiga ─────
+  await pa.goto(`${BASE}/patrimony`);
+  await pa.getByRole('button', { name: /^Novo bem$|^Cadastrar o primeiro$/ }).first().click();
+  const dlgB = pa.getByRole('dialog');
+  await dlgB.locator('#pat-name').fill('Bem de Teste E2E');
+  await dlgB.locator('#pat-number-mun').fill('E2E-0001');
+  await dlgB.locator('#pat-value').fill('206.400,00');
+  await dlgB.locator('button[type="submit"]').click();
+  ok(await ve(dlgB.getByText('Nº municipal E2E-0001')) && await ve(dlgB.getByText(/206\.400,00/).first()), 'Patrimônio: cadastra com o valor certo');
+  await dlgB.getByRole('button', { name: 'Dizer onde está' }).click();
+  await dlgB.getByLabel('Onde está?').fill('Pátio E2E');
+  await dlgB.getByRole('button', { name: 'Guardar' }).click();
+  ok(await ve(dlgB.getByRole('button', { name: 'Mudar de lugar' })) && await ve(dlgB.getByRole('listitem').filter({ hasText: 'Pátio E2E' })), 'Patrimônio: mudança entra na ficha e no histórico');
+  await pa.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  ok(await ve(dlgB.getByRole('button', { name: 'Dizer onde está' })), 'Patrimônio: desfazer devolve');
+  await dlgB.getByRole('button', { name: 'Fechar' }).click();
+  await pa.getByRole('button', { name: 'Mais opções' }).click();
+  await pa.getByRole('menuitem', { name: 'Usar a tela antiga' }).click();
+  await pa.getByRole('button', { name: 'Usar a tela nova' }).click({ timeout: 20000 });
+  ok(await ve(pa.getByText('Bem de Teste E2E').first()), 'Patrimônio: ida e volta à tela antiga');
+
   // ─── Frotas: cadastro de veículo com dados técnicos ──────────────────────
   await pa.goto(`${BASE}/frota`);
   await pa.getByRole('tab', { name: /^Veículos \d/ }).click();
