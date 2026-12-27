@@ -212,33 +212,34 @@ try {
   console.log('  avisos após marcar:', JSON.stringify(avisos));
   ok(avisos.some((t) => t.includes('Posição do assentamento salva')), 'Mapa da demanda: clique no mapa salvou a posição');
 
-  // ─── SEFAZ: Boleto GTA pela ficha + comprovante mensal (PDF) ─────────────
+  // ─── SEFAZ: Boleto GTA no balcão, repetido, desfazer e a folha do mês (PDF) ─
   await pa.goto(`${BASE}/sefaz`);
-  await pa.getByText('PRODUTOR SEFAZ E2E').first().click();
-  await pa.getByRole('button', { name: 'Adicionar Atendimento' }).click();
-  const dlgS = pa.getByRole('dialog').filter({ hasText: 'Novo Atendimento SEFAZ' });
-  await dlgS.waitFor({ timeout: 15000 });
-  ok((await dlgS.getByText(/assinou a lista/i).count()) === 0, 'SEFAZ: formulário sem a marcação de assinatura');
-  ok((await dlgS.locator('#s-type option', { hasText: 'Boleto GTA' }).count()) === 1, 'SEFAZ: tipo "Boleto GTA" disponível');
-  await dlgS.locator('#s-type').selectOption('Boleto GTA');
-  await dlgS.getByRole('button', { name: 'Registrar' }).click();
+  await pa.getByLabel('Buscar pessoa').fill('e2e sefaz', { timeout: 30000 });
+  await pa.getByRole('button', { name: 'Outro registro para PRODUTOR SEFAZ E2E' }).click();
+  const dlgS = pa.getByRole('dialog');
+  await dlgS.getByRole('button', { name: 'Boleto GTA' }).click();
+  await dlgS.getByRole('button', { name: 'Guardar' }).click();
   await dlgS.waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
-  // fecha a ficha do produtor (enquanto aberta, a página ao fundo fica inacessível)
-  for (let i = 0; i < 3 && (await pa.getByRole('dialog').count()) > 0; i++) {
-    await pa.keyboard.press('Escape');
-    await pa.waitForTimeout(600);
-  }
-  await pa.getByRole('tab', { name: 'Atendimentos' }).click();
-  const mesAtual = new Date().toLocaleDateString('pt-BR', { month: 'long', year: 'numeric', timeZone: 'America/Cuiaba' });
-  const rotuloMes = mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1);
-  await pa.getByText(rotuloMes).first().click();
-  const [seletor] = await Promise.all([
-    pa.waitForEvent('filechooser', { timeout: 15000 }),
-    pa.getByRole('button', { name: /Anexar imagem ou PDF/ }).first().click(),
-  ]);
-  await seletor.setFiles({ name: 'folha-assinada.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 teste e2e %%EOF') });
-  await pa.getByText('folha-assinada.pdf').first().waitFor({ timeout: 20000 }).catch(() => {});
-  ok(await pa.getByText('folha-assinada.pdf').first().isVisible().catch(() => false), 'SEFAZ: comprovante PDF anexado ao mês');
+  ok(await ve(pa.locator('.sef-lst').getByText('Boleto GTA').first()), 'SEFAZ: Boleto GTA entra na lista do dia');
+  await pa.getByLabel('Buscar pessoa').fill('produtor sefaz');
+  await pa.getByRole('button', { name: 'Registrar Nota Fiscal para PRODUTOR SEFAZ E2E' }).click();
+  ok(await ve(pa.locator('.sef-lst').getByText('Nota Fiscal').first()), 'SEFAZ: um toque registra a Nota Fiscal');
+  await pa.getByLabel('Buscar pessoa').fill('produtor sefaz e2e');
+  await pa.getByRole('button', { name: 'Registrar Nota Fiscal para PRODUTOR SEFAZ E2E' }).click();
+  ok(await ve(dlgS.getByText(/Já tem 1 registro de Nota Fiscal hoje/)), 'SEFAZ: repetido no mesmo dia avisa antes');
+  await dlgS.getByRole('button', { name: 'Voltar' }).click();
+  await dlgS.waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
+  await pa.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await pa.locator('.sef-lst').getByText('Nota Fiscal').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+  ok((await pa.locator('.sef-lst').getByText('Nota Fiscal').count()) === 0, 'SEFAZ: desfazer tira o registro');
+  const mesAtual = new Date().toLocaleDateString('pt-BR', { month: 'long', timeZone: 'America/Cuiaba' });
+  await pa.getByRole('button', { name: new RegExp(`^${mesAtual}: `, 'i') }).click();
+  await pa.getByTestId('folha').setInputFiles({ name: 'folha-assinada.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 teste e2e %%EOF') });
+  ok(await ve(pa.getByText('folha-assinada.pdf').first()), 'SEFAZ: folha assinada anexada ao mês');
+  await pa.getByRole('button', { name: 'Mais opções' }).click();
+  await pa.getByRole('menuitem', { name: 'Usar a tela antiga' }).click();
+  await pa.getByRole('button', { name: 'Usar a tela nova' }).click({ timeout: 20000 });
+  ok(await ve(pa.getByText('Atendimentos do mês')), 'SEFAZ: ida e volta à tela antiga');
 
   // ─── Entregas: anexar o termo de entrega que estava faltando ─────────────
   await pa.goto(`${BASE}/deliveries`);
