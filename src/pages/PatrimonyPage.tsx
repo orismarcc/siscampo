@@ -1,693 +1,122 @@
-import { useMemo, useState } from 'react';
-import { AppLayout } from '@/components/layout/AppLayout';
-import { PageHeader } from '@/components/PageHeader';
-import { SearchInput } from '@/components/SearchInput';
-import { Button } from '@/components/ui/button';
+import { Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
+import { MoreHorizontal, Plus, Search, X } from 'lucide-react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import '@/components/analises/analises.css';
+import '@/components/patrimonio/patrimonio.css';
+import { Janela } from '@/components/analises/Janela';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { Falhou, TECLA } from '@/components/entregas/Pecas';
+import { PatrimonyForm, type PatrimonyFormPayload } from '@/components/forms/PatrimonyForm';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { Abas, CartaoDoBem, ValorDosBens } from '@/components/patrimonio/Estante';
+import { JanelaFicha, JanelaMudar, JanelaUnidades } from '@/components/patrimonio/Janelas';
+import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import {
-  Plus, Pencil, Trash2, Building2, MessageCircle,
-  MapPin, User, DollarSign, Calendar, Hash,
-  AlertTriangle, Filter, ArrowRightLeft, Eye,
-  Truck, Wrench, Tractor, Sofa, Package, Boxes, ChevronRight, ArrowLeft,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { openWhatsApp } from '@/lib/phone';
 import { Skeleton } from '@/components/ui/skeleton';
-import { format, parseISO } from 'date-fns';
-import {
-  usePatrimony,
-  useCreatePatrimony,
-  useUpdatePatrimony,
-  useDeletePatrimony,
-  useCreatePatrimonyTransfer,
-} from '@/hooks/useSupabaseData';
-import { PatrimonyForm, type PatrimonyFormPayload, type PatrimonyFormItem } from '@/components/forms/PatrimonyForm';
-import { PatrimonyTransferDialog, type PatrimonyTransferItem } from '@/components/PatrimonyTransferDialog';
-import { PatrimonyDetailSheet, type PatrimonyDetailItem } from '@/components/PatrimonyDetailSheet';
+import { ToastAction } from '@/components/ui/toast';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
+import { useBem, useDesfazerMudanca, useEstante, useMudarDeLugar } from '@/hooks/usePatrimonio';
+import { useCreatePatrimony, useCreatePatrimonyTransfer, useDeletePatrimony, useUpdatePatrimony } from '@/hooks/useSupabaseData';
 import { supabase } from '@/integrations/supabase/client';
-import { textIncludes } from '@/lib/text';
+import { diaDeHoje } from '@/lib/dams';
+import { friendlyDbError } from '@/lib/dbErrors';
+import { SITUACOES, bens, type Antes, type Bem, type FiltrosBens, type Mudanca } from '@/lib/patrimonio';
+import { telaSobDemanda } from '@/lib/telas';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const PatrimonioAntigo = telaSobDemanda(() => import('@/pages/PatrimonioAntigo') as any) as unknown as ComponentType<{ usarNova: () => void }>;
+const VISUAL = 'siscampo:patrimonio', PARTE = 24, SELETOR = 'h-12 min-w-0 flex-[1_1_150px] cursor-pointer text-ellipsis rounded-xl border-[1.5px] bg-card px-3 text-base sm:max-w-[260px]';
+type Confirmar = { que: 'baixa' | 'excluir'; b: Bem };
 
-type Condition = 'otimo' | 'bom' | 'ruim' | 'pessimo';
+function Patrimonio({ usarAntiga }: { usarAntiga: () => void }) {
+  const [url, setUrl] = useSearchParams(), lugar = useLocation(), nav = useNavigate(), { isAssistente, canDelete } = useAuth(), { toast } = useToast(), muda = !isAssistente, p = (k: string) => url.get(k) ?? '';
+  // A busca fica na memória da página, nunca no endereço: pode ser o nome de uma pessoa.
+  const [texto, setTexto] = useState(''), [busca, setBusca] = useState(''), [limite, setLimite] = useState(PARTE), [mudando, setMudando] = useState(false), [erro, setErro] = useState(''), [form, setForm] = useState<{ b: Bem | null } | null>(null), [confirmar, setConfirmar] = useState<Confirmar | null>(null), de = useRef<HTMLElement | null>(null), enviando = useRef(false);
+  useEffect(() => { if (texto.trim() === busca) return; const t = setTimeout(() => { setBusca(texto.trim()); setLimite(PARTE); }, texto.trim() ? 250 : 0); return () => clearTimeout(t); }, [texto, busca]);
 
-interface PatrimonyItem {
-  id: string;
-  name: string;
-  patrimony_number: string;
-  patrimony_number_state?: string | null;
-  description: string | null;
-  value: number | null;
-  current_value?: number | null;
-  category: string | null;
-  acquisition_date: string | null;
-  is_active: boolean;
-  created_at: string | null;
-  location: string | null;
-  responsible_name: string | null;
-  responsible_phone: string | null;
-  condition: Condition | null;
-  written_off: boolean;
-  image_url: string | null;
-  image_url_2?: string | null;
-  image_url_3?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  chassis?: string | null;
-  notes?: string | null;
+  const id = url.get('bem'), nome = url.get('nome'), filtros: FiltrosBens = { busca, tipo: p('tipo'), situacao: p('situacao'), ano: p('ano') }, tela = useEstante(filtros, limite), d = tela.data, um = useBem(id), b = um.data?.bem;
+  const criar = useCreatePatrimony(), registrar = useCreatePatrimonyTransfer(), editar = useUpdatePatrimony(), excluir = useDeletePatrimony(), mudar = useMudarDeLugar(), desfazer = useDesfazerMudanca(), temFiltro = !!(busca || filtros.tipo || filtros.situacao || filtros.ano), situacao = SITUACOES.find(([v]) => v === filtros.situacao);
+
+  const filtrar = (x: Record<string, string>) => { setLimite(PARTE); setUrl((u) => { const q = new URLSearchParams(u); Object.entries(x).forEach(([k, v]) => (v ? q.set(k, v) : q.delete(k))); return q; }, { replace: true }); };
+  // Cada janela é um passo no histórico: o botão Voltar do celular fecha a janela, não a tela.
+  const abrir = (x: Record<string, string>) => { const q = new URLSearchParams(url); Object.entries(x).forEach(([k, v]) => q.set(k, v)); setMudando(false); setErro(''); nav(`/patrimony?${q}`, { state: { daqui: true } }); };
+  const fechar = () => { setMudando(false); setErro(''); if ((lugar.state as { daqui?: boolean } | null)?.daqui) { nav(-1); return; } const q = new URLSearchParams(url); if (id) q.delete('bem'); else { q.delete('nome'); q.delete('do'); } nav(`/patrimony${q.size ? `?${q}` : ''}`, { replace: true }); };
+
+  const voltarAtras = (mudanca: string, antes: Antes) => desfazer.mutate({ mudanca, antes }, {
+    onSuccess: (fez) => toast(fez ? { title: 'Desfeito. O bem voltou como estava.' } : { title: 'Não foi desfeito', description: 'O bem já mudou de novo depois disso.' }),
+    onError: (e: Error) => toast({ title: 'Não foi desfeito', description: friendlyDbError(e), variant: 'destructive' }),
+  });
+  // O segundo toque pode chegar antes de o botão travar: quem segura é `enviando`.
+  const guardar = (mudanca: string, m: Mudanca) => { if (!b || enviando.current) return; enviando.current = true; setErro(''); mudar.mutate({ mudanca, bem: b.id, m }, {
+    onSuccess: (antes) => { setMudando(false); toast({ duration: 12000, className: '!pointer-events-auto', title: 'Guardado', description: `${b.name}${m.lugar.trim() ? `: ${m.lugar.trim()}` : ''}`, action: antes ? <ToastAction altText="Desfazer a mudança" className="h-11 px-4 text-base" onClick={() => voltarAtras(mudanca, antes)}>Desfazer</ToastAction> : undefined }); },
+    onError: (e: Error) => setErro(`Nada foi guardado. ${friendlyDbError(e)}`),
+    onSettled: () => { enviando.current = false; },
+  }); };
+  // A janela do cadastro só fecha depois que o banco confirma.
+  const salvar = async ({ location, responsible_name, responsible_phone, condition, ...x }: PatrimonyFormPayload) => {
+    if (form?.b) { await editar.mutateAsync({ id: form.b.id, ...x }); return; }
+    const novo = await criar.mutateAsync({ ...x, location, responsible_name, responsible_phone, condition });
+    if (location || responsible_name || condition) {
+      const { data: { user } } = await supabase.auth.getUser();
+      // O bem já existe: se só o histórico falhar, o aviso aparece e o cadastro não é repetido.
+      await registrar.mutateAsync({ patrimonyId: novo.id, transfer: { patrimony_id: novo.id, transferred_at: x.acquisition_date ?? diaDeHoje(), location: location ?? null, responsible_name: responsible_name ?? null, responsible_phone: responsible_phone ?? null, condition, notes: 'Registro inicial do bem', created_by: user?.id ?? null } }).catch(() => undefined);
+    }
+    abrir({ bem: novo.id });
+  };
+  const confirmado = async () => { if (!confirmar) return; const { que, b: alvo } = confirmar; try { if (que === 'baixa') await editar.mutateAsync({ id: alvo.id, written_off: !alvo.written_off }); else { await excluir.mutateAsync(alvo.id); fechar(); } } catch { /* o aviso já apareceu */ } };
+
+  const cartoes = d?.cartoes ?? [], alvo = confirmar?.b;
+  return (
+    <div className="pat space-y-4">
+      <header className="flex flex-wrap items-center gap-2">
+        <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight sm:text-[28px]">Patrimônio</h1>
+        {muda && <Button className="vivo-tecla h-12 px-4 text-base" onClick={() => setForm({ b: null })}><Plus aria-hidden className="mr-1.5 h-5 w-5" />Novo bem</Button>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="outline" size="icon" className="vivo-tecla h-12 w-12 bg-card" aria-label="Mais opções"><MoreHorizontal className="h-5 w-5" /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end"><DropdownMenuItem className="min-h-11 text-[15px]" onSelect={usarAntiga}>Usar a tela antiga</DropdownMenuItem></DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+      {tela.isError && <Falhou texto={d ? 'Não foi possível atualizar. Estes são os últimos dados carregados.' : 'Não foi possível carregar os bens. Nada foi apagado.'} tentar={() => void tela.refetch()} />}
+      {!d ? !tela.isError && <div role="status" aria-label="Carregando os bens" className="space-y-4"><Skeleton className="h-60 rounded-2xl" /><div className="pat-est">{[1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-72 rounded-2xl" />)}</div></div>
+        : !d.resumo.n && !d.resumo.baixados ? <div className="grid justify-items-center gap-3 rounded-2xl border-[1.5px] border-dashed p-8 text-center"><p>Nenhum bem cadastrado ainda.</p>{muda && <Button className="vivo-tecla h-12 text-base" onClick={() => setForm({ b: null })}>Cadastrar o primeiro</Button>}</div> : (
+          <>
+            <ValorDosBens d={d} semValor={() => filtrar({ situacao: 'sem_valor', tipo: '', ano: '' })} />
+            <Abas d={d} tipo={filtros.tipo!} mudar={(tipo) => filtrar({ tipo })} />
+            <div className="relative"><Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-foreground/60" /><Input type="search" autoComplete="off" value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Nome, número, lugar ou pessoa" aria-label="Buscar bem" className="h-14 rounded-xl border-[1.5px] bg-card pl-12 text-lg" /></div>
+            <div className="flex flex-wrap gap-2.5">
+              <select aria-label="Situação" className={SELETOR} value={filtros.situacao} onChange={(e) => filtrar({ situacao: e.target.value })}><option value="">Qualquer situação</option>{SITUACOES.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
+              <select aria-label="Ano da compra" className={SELETOR} value={filtros.ano} onChange={(e) => filtrar({ ano: e.target.value })}><option value="">Qualquer ano de compra</option>{d.anos.map((a) => <option key={a}>{a}</option>)}</select>
+              {temFiltro && <button type="button" className={TECLA} onClick={() => { setTexto(''); setBusca(''); filtrar({ tipo: '', situacao: '', ano: '' }); }}><X aria-hidden className="h-5 w-5" />Limpar</button>}
+            </div>
+            <section aria-busy={tela.isPlaceholderData} className={`transition-opacity duration-200 ${tela.isPlaceholderData ? 'opacity-60' : ''}`}>
+              <h2 className="mb-2.5 text-[19px] font-bold tracking-tight" aria-live="polite">{bens(d.bens)}{situacao && ` ${situacao[2]}`}</h2>
+              {cartoes.length ? <ul className="pat-est">{cartoes.map((c, i) => <CartaoDoBem key={`${c.tipo}/${c.id}`} c={c} i={i % PARTE} abrir={(el) => { de.current = el; abrir(c.n > 1 ? { nome: c.nome, do: c.tipo } : { bem: c.id }); }} />)}</ul>
+                : <p className="rounded-2xl border-[1.5px] border-dashed p-8 text-center">Nenhum bem encontrado{busca && ` com "${busca}"`}.</p>}
+              {cartoes.length < d.total && <button type="button" className={`${TECLA} mt-4 w-full sm:w-auto`} disabled={tela.isPlaceholderData} onClick={() => setLimite((n) => n + PARTE)}>Mostrar mais (faltam {d.total - cartoes.length})</button>}
+            </section>
+          </>)}
+
+      {nome && !id && <JanelaUnidades key={nome} nome={nome} filtros={{ ...filtros, nome, tipo: p('do') }} de={de.current} fechar={fechar} abrir={(x) => abrir({ bem: x })} />}
+      {id && !b && <Janela aberta fechar={fechar} de={de.current} titulo="Bem"><div className="pat-j">{um.isError ? <Falhou texto="Não foi possível carregar este bem." tentar={() => void um.refetch()} /> : um.isLoading ? <Skeleton className="h-64 rounded-xl" /> : <p className="py-6 text-center">Este bem não existe mais.</p>}</div></Janela>}
+      {id && b && !mudando && <JanelaFicha key={b.id} b={b} maquina={um.data!.maquina} de={de.current} muda={muda} exclui={canDelete} gravando={editar.isPending || excluir.isPending} fechar={fechar} mudar={() => { setErro(''); setMudando(true); }} editar={() => setForm({ b })} baixa={() => setConfirmar({ que: 'baixa', b })} excluir={() => setConfirmar({ que: 'excluir', b })} />}
+      {id && b && mudando && <JanelaMudar b={b} de={de.current} gravando={mudar.isPending} erro={erro} fechar={() => setMudando(false)} guardar={guardar} />}
+      <PatrimonyForm open={!!form} onOpenChange={(o) => { if (!o) setForm(null); }} item={form?.b ?? null} onSubmit={salvar} />
+      <ConfirmDialog open={!!confirmar} onOpenChange={(o) => { if (!o) setConfirmar(null); }} onConfirm={() => void confirmado()} variant={confirmar?.que === 'excluir' ? 'destructive' : undefined}
+        title={confirmar?.que === 'excluir' ? `Excluir ${alvo?.name}?` : alvo?.written_off ? 'Desfazer a baixa?' : `Dar baixa em ${alvo?.name}?`} confirmLabel={confirmar?.que === 'excluir' ? 'Excluir' : alvo?.written_off ? 'Desfazer a baixa' : 'Dar baixa'}
+        description={confirmar?.que === 'excluir' ? 'As fotos e o histórico dele também são apagados. Não dá para desfazer. Se o bem só saiu de uso, prefira dar baixa.' : alvo?.written_off ? 'Ele volta para a estante e para a soma do valor.' : 'Ele sai da estante e da soma do valor, mas continua guardado. Para achar depois, escolha "Com baixa" em Situação.'} />
+    </div>
+  );
 }
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  Veículo:     { bg: 'bg-blue-50',    text: 'text-blue-700',    border: 'border-blue-200' },
-  Equipamento: { bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200' },
-  Imóvel:      { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-  Móvel:       { bg: 'bg-violet-50',  text: 'text-violet-700',  border: 'border-violet-200' },
-  Implemento:  { bg: 'bg-orange-50',  text: 'text-orange-700',  border: 'border-orange-200' },
-  Outro:       { bg: 'bg-gray-50',    text: 'text-gray-600',    border: 'border-gray-200' },
-};
-
-const CATEGORY_ICONS: Record<string, LucideIcon> = {
-  Veículo:     Truck,
-  Equipamento: Wrench,
-  Imóvel:      Building2,
-  Móvel:       Sofa,
-  Implemento:  Tractor,
-  Outro:       Package,
-};
-
-const CONDITION_CONFIG: Record<Condition, { label: string; bg: string; text: string; border: string; icon: string }> = {
-  otimo:   { label: 'Ótimo',   bg: 'bg-green-50',  text: 'text-green-700',  border: 'border-green-300',  icon: '✓' },
-  bom:     { label: 'Bom',     bg: 'bg-blue-50',   text: 'text-blue-700',   border: 'border-blue-300',   icon: '◎' },
-  ruim:    { label: 'Ruim',    bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-300', icon: '⚠' },
-  pessimo: { label: 'Péssimo', bg: 'bg-red-50',    text: 'text-red-700',    border: 'border-red-300',    icon: '✕' },
-};
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function formatBRL(value: number | null): string {
-  if (value == null) return '—';
-  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-}
-
-function formatDate(dateStr: string | null): string {
-  if (!dateStr) return '—';
-  try { return format(parseISO(dateStr), 'dd/MM/yyyy'); }
-  catch { return '—'; }
-}
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 export default function PatrimonyPage() {
-  const { data: patrimony = [], isLoading } = usePatrimony();
-  const createPatrimony      = useCreatePatrimony();
-  const updatePatrimony      = useUpdatePatrimony();
-  const deletePatrimony      = useDeletePatrimony();
-  const createTransfer       = useCreatePatrimonyTransfer();
-
-  // Filters
-  const [search, setSearch]         = useState('');
-  const [dateFrom, setDateFrom]     = useState('');
-  const [dateTo, setDateTo]         = useState('');
-  const [filterCond, setFilterCond] = useState<string>('all');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
-  // Dialog / sheet state
-  const [formOpen, setFormOpen]                   = useState(false);
-  const [editingItem, setEditingItem]             = useState<PatrimonyItem | null>(null);
-  const [deleteDialogOpen, setDeleteDialogOpen]   = useState(false);
-  const [toDelete, setToDelete]                   = useState<PatrimonyItem | null>(null);
-  const [transferOpen, setTransferOpen]           = useState(false);
-  const [transferItem, setTransferItem]           = useState<PatrimonyItem | null>(null);
-  const [detailOpen, setDetailOpen]               = useState(false);
-  const [detailItem, setDetailItem]               = useState<PatrimonyItem | null>(null);
-
-  // ─── Category grouping ────────────────────────────────────────────────────────
-
-  const CATEGORY_KEY = (p: PatrimonyItem) => p.category || 'Sem categoria';
-
-  /** Resumo consolidado por categoria (contagem, valor, alertas). */
-  const categorySummaries = useMemo(() => {
-    const map = new Map<
-      string,
-      { name: string; count: number; totalValue: number; baixa: number; atencao: number }
-    >();
-    (patrimony as PatrimonyItem[]).forEach((p) => {
-      const key = CATEGORY_KEY(p);
-      const g = map.get(key) ?? { name: key, count: 0, totalValue: 0, baixa: 0, atencao: 0 };
-      g.count++;
-      g.totalValue += Number(p.value || 0);
-      if (p.written_off) g.baixa++;
-      if (p.condition === 'ruim' || p.condition === 'pessimo') g.atencao++;
-      map.set(key, g);
-    });
-    return Array.from(map.values()).sort((a, b) => b.count - a.count);
-  }, [patrimony]);
-
-  const grandCurrentValue = useMemo(
-    () => (patrimony as PatrimonyItem[]).reduce((s, p) => s + Number(p.current_value || 0), 0),
-    [patrimony],
-  );
-  const grandTotalValue = useMemo(
-    () => (patrimony as PatrimonyItem[]).reduce((s, p) => s + Number(p.value || 0), 0),
-    [patrimony],
-  );
-
-  // ─── Filtered list ──────────────────────────────────────────────────────────
-
-  const hasFilters = !!(search || dateFrom || dateTo || filterCond !== 'all');
-  // Mostra os cards de categoria quando não há categoria escolhida nem filtros ativos.
-  const showCategoryGrid = selectedCategory === null && !hasFilters;
-
-  // Base: itens da categoria escolhida; se estiver buscando/filtrando sem categoria,
-  // busca em todos os bens.
-  const baseItems = selectedCategory !== null
-    ? (patrimony as PatrimonyItem[]).filter((p) => CATEGORY_KEY(p) === selectedCategory)
-    : (patrimony as PatrimonyItem[]);
-
-  const filtered = baseItems.filter((p) => {
-    const matchesSearch =
-      textIncludes(p.name, search) ||
-      textIncludes(p.patrimony_number, search) ||
-      textIncludes(p.patrimony_number_state, search) ||
-      textIncludes(p.category, search);
-
-    const dateStr = p.acquisition_date?.substring(0, 10) ?? '';
-    const matchesFrom = !dateFrom || dateStr >= dateFrom;
-    const matchesTo   = !dateTo   || dateStr <= dateTo;
-    const matchesCond = filterCond === 'all' || p.condition === filterCond;
-
-    return matchesSearch && matchesFrom && matchesTo && matchesCond;
-  });
-
-  // ─── Handlers ───────────────────────────────────────────────────────────────
-
-  const handleCreate = (data: PatrimonyFormPayload) => {
-    createPatrimony.mutate(
-      {
-        name: data.name,
-        patrimony_number: data.patrimony_number,
-        patrimony_number_state: data.patrimony_number_state,
-        description: data.description,
-        value: data.value,
-        current_value: data.current_value,
-        category: data.category,
-        acquisition_date: data.acquisition_date,
-        written_off: data.written_off,
-        condition: data.condition,
-        location: data.location,
-        responsible_name: data.responsible_name,
-        responsible_phone: data.responsible_phone,
-        image_url: data.image_url,
-        image_url_2: data.image_url_2,
-        image_url_3: data.image_url_3,
-        latitude: data.latitude,
-        longitude: data.longitude,
-        chassis: data.chassis,
-        notes: data.notes,
-      },
-      {
-        onSuccess: async (created: any) => {
-          // Seed initial transfer if operational fields were provided
-          if (
-            created?.id &&
-            (data.location || data.responsible_name || data.condition)
-          ) {
-            const { data: { user } } = await supabase.auth.getUser();
-            createTransfer.mutate({
-              transfer: {
-                patrimony_id: created.id,
-                transferred_at: data.acquisition_date ?? format(new Date(), 'yyyy-MM-dd'),
-                location: data.location ?? null,
-                responsible_name: data.responsible_name ?? null,
-                responsible_phone: data.responsible_phone ?? null,
-                condition: data.condition,
-                notes: 'Registro inicial do bem',
-                created_by: user?.id ?? null,
-              },
-              patrimonyId: created.id,
-            });
-          }
-        },
-      },
-    );
+  // Tela nova ou a antiga; a escolha fica guardada neste aparelho.
+  const [antiga, setAntiga] = useState(() => { try { return localStorage.getItem(VISUAL) === 'antigo'; } catch { return false; } });
+  const trocar = (v: boolean) => {
+    try { localStorage.setItem(VISUAL, v ? 'antigo' : 'novo'); } catch { /* sem armazenamento: vale até recarregar */ }
+    setAntiga(v);
   };
-
-  const handleEdit = (data: PatrimonyFormPayload) => {
-    if (!editingItem) return;
-    updatePatrimony.mutate({
-      id: editingItem.id,
-      name: data.name,
-      patrimony_number: data.patrimony_number,
-      patrimony_number_state: data.patrimony_number_state,
-      description: data.description,
-      value: data.value,
-      current_value: data.current_value,
-      category: data.category,
-      acquisition_date: data.acquisition_date,
-      written_off: data.written_off,
-      image_url: data.image_url,
-      image_url_2: data.image_url_2,
-      image_url_3: data.image_url_3,
-      latitude: data.latitude,
-      longitude: data.longitude,
-      chassis: data.chassis,
-      notes: data.notes,
-    });
-    // Sync detail sheet if open on the same item
-    if (detailItem?.id === editingItem.id) {
-      setDetailItem((prev) => prev ? { ...prev, ...data } : prev);
-    }
-  };
-
-  const handleDelete = () => {
-    if (toDelete) {
-      deletePatrimony.mutate(toDelete.id);
-      if (detailItem?.id === toDelete.id) setDetailOpen(false);
-      setToDelete(null);
-      setDeleteDialogOpen(false);
-    }
-  };
-
-  const openEditForm = (item: PatrimonyItem) => {
-    setEditingItem(item);
-    setFormOpen(true);
-  };
-
-  const openTransfer = (item: PatrimonyItem) => {
-    setTransferItem(item);
-    setTransferOpen(true);
-  };
-
-  const openDetail = (item: PatrimonyItem) => {
-    setDetailItem(item);
-    setDetailOpen(true);
-  };
-
-  // ─── Loading skeleton ───────────────────────────────────────────────────────
-
-  if (isLoading) {
-    return (
-      <AppLayout>
-        <PageHeader title="Patrimônio" description="Gerenciar bens e patrimônio municipal" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-52 rounded-xl" />)}
-        </div>
-      </AppLayout>
-    );
-  }
-
-  // ─── Render ─────────────────────────────────────────────────────────────────
-
-  return (
-    <AppLayout>
-      <PageHeader
-        title="Patrimônio"
-        description="Gerenciar bens e patrimônio municipal"
-        action={{
-          label: 'Novo Bem',
-          onClick: () => { setEditingItem(null); setFormOpen(true); },
-          icon: <Plus className="h-4 w-4 mr-2" />,
-        }}
-      />
-
-      {/* Filters */}
-      <div className="mb-5 space-y-3">
-        <div className="flex flex-col sm:flex-row gap-3">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Buscar bem, nº municipal, estadual, categoria..."
-            className="flex-1"
-          />
-          <select
-            value={filterCond}
-            onChange={(e) => setFilterCond(e.target.value)}
-            className="h-10 rounded-md border border-input bg-background px-3 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:w-44"
-          >
-            <option value="all">Todas as condições</option>
-            {(Object.keys(CONDITION_CONFIG) as Condition[]).map((c) => (
-              <option key={c} value={c}>{CONDITION_CONFIG[c].label}</option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Filter className="h-4 w-4" />
-            <span>Aquisição:</span>
-          </div>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="h-9 w-40 text-sm"
-          />
-          <span className="text-muted-foreground text-sm">até</span>
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="h-9 w-40 text-sm"
-          />
-          {hasFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-9 text-muted-foreground hover:text-foreground"
-              onClick={() => { setSearch(''); setDateFrom(''); setDateTo(''); setFilterCond('all'); }}
-            >
-              Limpar
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* ── Category overview cards ─────────────────────────────────────── */}
-      {showCategoryGrid && (
-        categorySummaries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-            <Building2 className="h-12 w-12 opacity-30" />
-            <p>Nenhum bem cadastrado</p>
-          </div>
-        ) : (
-          <>
-            {/* Resumo geral */}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground mb-4">
-              <span className="inline-flex items-center gap-1.5">
-                <Boxes className="h-4 w-4" />
-                {categorySummaries.length} {categorySummaries.length === 1 ? 'categoria' : 'categorias'}
-              </span>
-              <span className="text-muted-foreground/40">·</span>
-              <span>{(patrimony as PatrimonyItem[]).length} bens no total</span>
-              {grandTotalValue > 0 && (
-                <>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="inline-flex items-center gap-1 font-medium text-emerald-700">
-                    <DollarSign className="h-3.5 w-3.5" />
-                    {formatBRL(grandTotalValue)} <span className="font-normal text-muted-foreground">(aquisição)</span>
-                  </span>
-                  {grandCurrentValue > 0 && (
-                    <span className="inline-flex items-center gap-1 font-medium text-foreground">
-                      {formatBRL(grandCurrentValue)} <span className="font-normal text-muted-foreground">(valor atual)</span>
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {categorySummaries.map((cat) => {
-                const colors = CATEGORY_COLORS[cat.name] ?? CATEGORY_COLORS['Outro'];
-                const Icon = CATEGORY_ICONS[cat.name] ?? Package;
-                return (
-                  <button
-                    key={cat.name}
-                    type="button"
-                    onClick={() => setSelectedCategory(cat.name)}
-                    className="group text-left rounded-xl border bg-card p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col gap-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className={`p-3 rounded-xl ${colors.bg}`}>
-                        <Icon className={`h-6 w-6 ${colors.text}`} />
-                      </div>
-                      <ChevronRight className="h-5 w-5 text-muted-foreground/40 group-hover:text-muted-foreground group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-base leading-tight">{cat.name}</h3>
-                      <p className="mt-0.5 text-3xl font-black text-foreground">
-                        {cat.count}{' '}
-                        <span className="text-sm font-medium text-muted-foreground">
-                          {cat.count === 1 ? 'bem' : 'bens'}
-                        </span>
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {cat.totalValue > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                          <DollarSign className="h-3 w-3" />
-                          {formatBRL(cat.totalValue)}
-                        </span>
-                      )}
-                      {cat.atencao > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                          <AlertTriangle className="h-3 w-3" />
-                          {cat.atencao} p/ atenção
-                        </span>
-                      )}
-                      {cat.baixa > 0 && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200">
-                          {cat.baixa} em baixa
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </>
-        )
-      )}
-
-      {/* ── Items view (categoria selecionada ou busca ativa) ────────────── */}
-      {!showCategoryGrid && (
-      <>
-      {selectedCategory !== null && (
-        <button
-          type="button"
-          onClick={() => setSelectedCategory(null)}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground mb-3"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Todas as categorias
-        </button>
-      )}
-
-      {/* Count summary */}
-      <p className="text-sm text-muted-foreground mb-4">
-        {selectedCategory !== null && (
-          <span className="font-semibold text-foreground">{selectedCategory} · </span>
-        )}
-        {filtered.length} {filtered.length === 1 ? 'bem encontrado' : 'bens encontrados'}
-        {baseItems.length !== filtered.length && ` de ${baseItems.length} total`}
-      </p>
-
-      {/* Card grid */}
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-          <Building2 className="h-12 w-12 opacity-30" />
-          <p>{hasFilters ? 'Nenhum bem encontrado com os filtros aplicados' : 'Nenhum bem cadastrado'}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filtered.map((p) => {
-            const colors  = CATEGORY_COLORS[p.category ?? ''] ?? CATEGORY_COLORS['Outro'];
-            const condCfg = p.condition ? CONDITION_CONFIG[p.condition] : null;
-
-            return (
-              <div
-                key={p.id}
-                className="rounded-xl border bg-card shadow-sm hover:shadow-md transition-shadow flex flex-col overflow-hidden"
-              >
-                {/* Photo strip — clickable to open detail */}
-                <button
-                  type="button"
-                  className="w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                  onClick={() => openDetail(p)}
-                  aria-label={`Ver detalhes de ${p.name}`}
-                >
-                  {p.image_url ? (
-                    <div className="w-full h-40 overflow-hidden bg-muted">
-                      <img
-                        src={p.image_url}
-                        alt={p.name}
-                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="w-full h-20 bg-muted/40 flex items-center justify-center">
-                      <Building2 className="h-8 w-8 text-muted-foreground/20" />
-                    </div>
-                  )}
-                </button>
-
-                {/* Card header */}
-                <div className={`px-4 py-3 flex items-start justify-between gap-2 border-b ${colors.bg}`}>
-                  <button
-                    type="button"
-                    className="min-w-0 flex-1 text-left focus-visible:outline-none"
-                    onClick={() => openDetail(p)}
-                  >
-                    <h3 className="font-semibold text-sm leading-snug">{p.name}</h3>
-                    <div className="flex flex-wrap gap-1.5 mt-1.5">
-                      {p.category && (
-                        <span className={`inline-block text-xs font-medium px-2 py-0.5 rounded-full border ${colors.bg} ${colors.text} ${colors.border}`}>
-                          {p.category}
-                        </span>
-                      )}
-                      {condCfg && (
-                        <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${condCfg.bg} ${condCfg.text} ${condCfg.border}`}>
-                          {condCfg.icon} {condCfg.label}
-                        </span>
-                      )}
-                      {p.written_off && (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border bg-red-100 text-red-800 border-red-300">
-                          <AlertTriangle className="h-3 w-3" /> Baixa
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                  <div className="flex gap-1 shrink-0">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      title="Ver detalhes"
-                      onClick={() => openDetail(p)}
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-primary hover:text-primary"
-                      title="Registrar movimentação"
-                      onClick={() => openTransfer(p)}
-                    >
-                      <ArrowRightLeft className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      title="Editar"
-                      onClick={() => openEditForm(p)}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:text-destructive"
-                      title="Excluir"
-                      onClick={() => { setToDelete(p); setDeleteDialogOpen(true); }}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
-                </div>
-
-                {/* Card body */}
-                <button
-                  type="button"
-                  className="px-4 py-3 space-y-2 flex-1 text-left w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                  onClick={() => openDetail(p)}
-                >
-                  {/* Numbers */}
-                  <div className="flex items-center gap-2 text-sm">
-                    <Hash className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    <span className="text-muted-foreground text-xs">Mun.</span>
-                    <span className="font-medium text-sm">{p.patrimony_number}</span>
-                    {p.patrimony_number_state && (
-                      <>
-                        <span className="text-muted-foreground/40 mx-0.5">·</span>
-                        <span className="text-muted-foreground text-xs">Est.</span>
-                        <span className="font-medium text-sm">{p.patrimony_number_state}</span>
-                      </>
-                    )}
-                  </div>
-
-                  {p.value != null && (
-                    <div className="flex items-center gap-2 text-sm flex-wrap">
-                      <DollarSign className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                      <span className="font-semibold text-emerald-700" title="Valor de aquisição">{formatBRL(p.value)}</span>
-                      {p.current_value != null && (
-                        <span className="text-xs text-muted-foreground">· atual {formatBRL(Number(p.current_value))}</span>
-                      )}
-                    </div>
-                  )}
-
-                  {p.acquisition_date && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Calendar className="h-3.5 w-3.5 shrink-0" />
-                      <span>Aquisição: {formatDate(p.acquisition_date)}</span>
-                    </div>
-                  )}
-
-                  {p.location && (
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <MapPin className="h-3.5 w-3.5 shrink-0" />
-                      <span className="truncate">{p.location}</span>
-                    </div>
-                  )}
-
-                  {p.description && (
-                    <p className="text-xs text-muted-foreground line-clamp-2">{p.description}</p>
-                  )}
-                </button>
-
-                {/* Responsible footer */}
-                {(p.responsible_name || p.responsible_phone) && (
-                  <div className="px-4 py-2.5 border-t bg-muted/30 flex items-center gap-2">
-                    <User className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    {p.responsible_name && (
-                      <span className="text-xs font-medium truncate flex-1">{p.responsible_name}</span>
-                    )}
-                    {p.responsible_phone && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); openWhatsApp(p.responsible_phone!); }}
-                        className="flex items-center gap-1 text-xs text-emerald-600 hover:text-emerald-700 font-medium shrink-0"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        WhatsApp
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      </>
-      )}
-
-      {/* ── Patrimony Form (create / edit) ─── */}
-      <PatrimonyForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        item={editingItem as PatrimonyFormItem | null}
-        onSubmit={editingItem ? handleEdit : handleCreate}
-      />
-
-      {/* ── Transfer dialog ─── */}
-      <PatrimonyTransferDialog
-        open={transferOpen}
-        onOpenChange={setTransferOpen}
-        item={transferItem as PatrimonyTransferItem | null}
-      />
-
-      {/* ── Detail sheet ─── */}
-      <PatrimonyDetailSheet
-        open={detailOpen}
-        onOpenChange={setDetailOpen}
-        item={detailItem as PatrimonyDetailItem | null}
-        onEdit={(it) => { setDetailOpen(false); openEditForm(it as PatrimonyItem); }}
-        onTransfer={(it) => { openTransfer(it as PatrimonyItem); }}
-      />
-
-      {/* ── Confirm Delete ─── */}
-      <ConfirmDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        title="Excluir Bem"
-        description={`Tem certeza que deseja excluir "${toDelete?.name}"? Esta ação não pode ser desfeita.`}
-        onConfirm={handleDelete}
-        confirmLabel="Excluir"
-        variant="destructive"
-      />
-    </AppLayout>
-  );
+  if (antiga) return <Suspense fallback={<AppLayout><Skeleton className="h-64" /></AppLayout>}><PatrimonioAntigo usarNova={() => trocar(false)} /></Suspense>;
+  return <AppLayout><Patrimonio usarAntiga={() => trocar(true)} /></AppLayout>;
 }

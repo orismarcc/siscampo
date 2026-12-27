@@ -74,8 +74,8 @@ interface PatrimonyFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   item?: PatrimonyFormItem | null;
-  /** Called with final payload (image URLs already resolved) */
-  onSubmit: (data: PatrimonyFormPayload) => void;
+  /** Recebe os dados já com as fotos enviadas. Se devolver uma promessa, a janela espera e só fecha se der certo. */
+  onSubmit: (data: PatrimonyFormPayload) => void | Promise<void>;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -315,7 +315,8 @@ export function PatrimonyForm({ open, onOpenChange, item, onSubmit }: PatrimonyF
         payload.responsible_phone = responsiblePhone.trim() || null;
       }
 
-      onSubmit(payload);
+      // O aviso do erro é de quem grava; aqui a janela só continua aberta.
+      try { await onSubmit(payload); } catch { return; }
       onOpenChange(false);
     } catch (erro) {
       console.error('[PatrimonyForm] Image upload error:', erro);
