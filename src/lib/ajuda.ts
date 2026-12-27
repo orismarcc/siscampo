@@ -218,11 +218,13 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     dica: 'O e-mail e a função só podem ser mudados pela equipe interna.',
   },
   '/field-services': {
-    nome: 'Atendimentos por operador', paraQue: 'Mostra a fila de cada operador para você acompanhar o campo.',
+    nome: 'Atendimentos por operador', paraQue: 'Mostra os atendimentos prontos para ir a campo, a fila de cada operador e os que estão sem ninguém para atender.',
     tarefas: [
-      { como: 'Ver a fila de alguém', passos: ['Busque o operador e toque no nome.', 'Aparecem os serviços pagos e os marcados como próximos.'] },
-      { como: 'Chegar até o lugar', passos: ['No atendimento, toque em "Ver no mapa".'] },
+      { como: 'Ver a fila de alguém', passos: ['Toque no nome do operador.', 'Aparecem os pagos, os próximos e os que estão em execução, na ordem.', 'Toque em um atendimento para ver os detalhes. Se ele tiver localização, aparece "Ver no mapa".'] },
+      { como: 'Passar atendimentos para um operador', passos: ['Toque em "Escolher operador", no aviso do alto, ou em "Passar para outro", na fila de um desativado.', 'Marque um por um ou o assentamento inteiro.', 'Escolha quem vai e confirme. Dá para desfazer logo depois.'] },
+      { como: 'Mandar a lista para o operador', passos: ['Abra a fila dele e toque em "Mandar a lista".', 'Confira o texto e toque em Enviar ou Copiar.'] },
     ],
+    dica: 'Só aparece para escolher quem faz aquele serviço. O Assistente de Campo consulta as filas, mas não passa atendimentos.',
   },
   '/import': {
     nome: 'Importar planilha', paraQue: 'Cadastra vários atendimentos de uma vez a partir do Excel.',
@@ -274,7 +276,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho] ?? [];

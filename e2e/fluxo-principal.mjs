@@ -268,6 +268,22 @@ try {
   await pa.getByRole('button', { name: 'Usar Entregas nova' }).click({ timeout: 20000 });
   ok(await ve(pa.getByText('Falta entregar').first()), 'Entregas: ida e volta à tela antiga');
 
+  // ─── Atendimentos por operador: passar para alguém, desfazer e a tela antiga ───
+  await pa.goto(`${BASE}/field-services`);
+  ok(await ve(pa.getByText('Prontos, mas sem quem atenda')), 'Por operador: avisa quem está pronto e sem operador');
+  await pa.getByRole('button', { name: 'Escolher operador' }).first().click();
+  await pa.getByRole('checkbox', { name: /Produtora Espera E2E/ }).click();
+  await pa.getByRole('button', { name: 'Escolher quem vai (1 marcado)' }).click();
+  await pa.getByRole('radio', { name: /Operador E2E/ }).click();
+  await pa.getByRole('button', { name: 'Passar 1 para Operador E2E' }).click();
+  ok(await ve(pa.getByRole('heading', { name: 'Fila de Operador E2E' })) && await ve(pa.getByRole('listitem').filter({ hasText: 'Produtora Espera E2E' }).first()), 'Por operador: passou para a fila');
+  await pa.getByRole('button', { name: 'Desfazer' }).click();
+  ok(await ve(pa.getByText('Desfeito. Tudo voltou como estava.').first()) && await ve(pa.getByText('Prontos, mas sem quem atenda')), 'Por operador: desfazer devolve');
+  await pa.getByRole('button', { name: 'Mais opções' }).click();
+  await pa.getByRole('menuitem', { name: 'Usar a tela antiga' }).click();
+  await pa.getByRole('button', { name: 'Usar a tela nova' }).click({ timeout: 20000 });
+  ok(await ve(pa.getByText('Prontos, mas sem quem atenda')), 'Por operador: ida e volta à tela antiga');
+
   // ─── Frotas: cadastro de veículo com dados técnicos ──────────────────────
   await pa.goto(`${BASE}/frota`);
   await pa.getByRole('tab', { name: /^Veículos \d/ }).click();
