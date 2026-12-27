@@ -166,9 +166,20 @@ function formatDate(raw: string | null | undefined): string {
 
 // ─── Data fetch ───────────────────────────────────────────────────────────────
 
+/** CPF só de quem entra no relatório. A tabela não entrega CPF; esta função do banco entrega ao escritório. */
+async function cpfsDe(ids: string[]): Promise<Map<string, string>> {
+  const cpfs = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await supabase.rpc('admin_producer_cpfs').in('id', ids.slice(i, i + 100));
+    if (error) throw new Error(error.message);
+    for (const r of data ?? []) if (r.cpf) cpfs.set(r.id, r.cpf);
+  }
+  return cpfs;
+}
+
 /**
- * Fetches all completed services, filters them by the given year, and
- * returns them grouped by technician.
+ * Fetches the services completed in the given year and returns them
+ * grouped by technician.
  *
  * Services without a responsible_technician_id are automatically assigned
  * to "Cassio Rodrigues da Costa" (looked up from the responsible_technicians
@@ -213,7 +224,8 @@ export async function fetchAterData(year: number): Promise<TechnicianGroup[]> {
       completed_at,
       scheduled_date,
       responsible_technician_id,
-      producers:producer_id (name, cpf, phone),
+      producer_id,
+      producers:producer_id (name, phone),
       demand_types:demand_type_id (name, category),
       settlements:settlement_id (name),
       locations:location_id (name),
@@ -221,6 +233,8 @@ export async function fetchAterData(year: number): Promise<TechnicianGroup[]> {
     `,
     )
     .eq('status', 'completed')
+    .gte('completed_at', new Date(year, 0, 1).toISOString())
+    .lt('completed_at', new Date(year + 1, 0, 1).toISOString())
     .order('completed_at', { ascending: true, nullsLast: true } as any)
     .order('id', { ascending: true }));
   } catch (e: any) {
@@ -233,19 +247,7 @@ export async function fetchAterData(year: number): Promise<TechnicianGroup[]> {
 
   if (!services || services.length === 0) return [];
 
-  // ── Year filter (client-side) ─────────────────────────────────────────────
-  const getYear = (s: any): number | null => {
-    const raw = s.completed_at || s.scheduled_date;
-    if (!raw) return null;
-    try {
-      return new Date(raw.replace(' ', 'T')).getFullYear();
-    } catch {
-      return null;
-    }
-  };
-
-  const filtered = services.filter((s) => getYear(s) === year);
-  if (filtered.length === 0) return [];
+  const cpfs = await cpfsDe([...new Set(services.map((s) => s.producer_id as string).filter(Boolean))]);
 
   // ── Build service rows ────────────────────────────────────────────────────
   const buildRow = (s: any): AterServiceRow => {
@@ -258,7 +260,7 @@ export async function fetchAterData(year: number): Promise<TechnicianGroup[]> {
 
     return {
       producerName: (producer.name as string) ?? '',
-      cpf: formatCPF(producer.cpf),
+      cpf: formatCPF(cpfs.get(s.producer_id)),
       phone: (producer.phone as string) ?? '',
       settlement: (settlement.name as string) ?? '',
       location: (location.name as string) ?? '',
@@ -275,7 +277,7 @@ export async function fetchAterData(year: number): Promise<TechnicianGroup[]> {
   // ── Group by technician ───────────────────────────────────────────────────
   const techMap = new Map<string, TechnicianGroup>();
 
-  for (const s of filtered) {
+  for (const s of services) {
     let techId: string;
     let techName: string;
     let techRole: string;

@@ -1,0 +1,23 @@
+/* Os meses do AVI: seis por fileira no celular, doze no computador. A coluna do ano anterior é mais fina e apagada. */
+.cfg-meses { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.cfg-meses button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; min-height: 124px; padding: 6px 1px; border: 1.5px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); font-size: 15px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.cfg-meses button:disabled { color: hsl(var(--foreground) / .6); }
+.cfg-meses [aria-pressed='true'] { border-color: hsl(113 45% 38%); background: hsl(113 30% 95%); box-shadow: inset 0 0 0 1px hsl(113 45% 38%); }
+.dark .cfg-meses [aria-pressed='true'] { background: hsl(113 25% 16%); }
+.cfg-par { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 56px; }
+.cfg-par i, .cfg-chave i { display: block; border-radius: 4px 4px 0 0; background: hsl(113 45% 38%); }
+.cfg-par i { width: 13px; transform-origin: bottom; }
+.cfg-par i.a { width: 8px; }
+.cfg-par i.a, .cfg-chave i.a { background: hsl(113 12% 76%); }
+.dark :is(.cfg-par, .cfg-chave) i { background: hsl(113 40% 48%); }
+.dark :is(.cfg-par, .cfg-chave) i.a { background: hsl(113 8% 38%); }
+.cfg-chave { display: flex; gap: 16px; font-size: 15px; }
+.cfg-chave span { display: inline-flex; align-items: center; gap: 7px; }
+.cfg-chave i { width: 12px; height: 14px; }
+@media (min-width: 900px) { .cfg-meses { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+@media (hover: hover) { .cfg-meses button:enabled:hover { border-color: hsl(113 45% 38%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cfg-meses button { transition: background-color .2s, border-color .2s; }
+  .cfg-par i { animation: cfg-sobe .6s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i) * 35ms); }
+}
+@keyframes cfg-sobe { from { transform: scaleY(0); } }
