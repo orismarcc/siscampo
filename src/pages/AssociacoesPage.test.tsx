@@ -29,7 +29,7 @@ const clicar = async (n: string | RegExp) => { fireEvent.click(await screen.find
 beforeEach(() => {
   localStorage.clear(); Object.assign(navigator, { clipboard: { writeText: async (x: string) => { b.copiado = x; } } });
   Object.assign(b, { fez: [], caiu: '', apaga: true, copiado: '', t: {
-    associacoes: [A('a1', 'Associação Modelo', { cnpj: '11222333000181', presidente_nome: 'Rute Exemplo', presidente_telefone: '(66) 90000-0001' }), A('a2', 'Associação Vazia'), A('a3', 'Associação Parada', { situacao: 'inativa' })],
+    associacoes: [A('a1', 'Associação Modelo', { cnpj: '11222333000181', presidente_nome: 'Rute Exemplo', presidente_telefone: '(66) 99999-9999' }), A('a2', 'Associação Vazia'), A('a3', 'Associação Parada', { situacao: 'inativa' })],
     associacao_checklist_itens: [I('i1', 'Certidão Um', { link_oficial: 'https://exemplo.test/um' }), I('i2', 'Certidão Dois', { ordem: 2, link_oficial: 'javascript:alert(1)' })],
     associacao_documentos: [D('d1', 'a1', 'i1', dia(200)), D('d2', 'a1', 'i2', dia(200))], associacao_dispensas: [], associacao_cessoes: [], associacao_atendimentos: [] } });
 });
@@ -43,7 +43,7 @@ describe('Associações: contas', () => {
   });
   it('atalho só com endereço seguro e número só com algarismos', () => {
     expect(siteOficial('javascript:alert(1)')).toBeNull(); expect(siteOficial('http://x.test')).toBeNull(); expect(siteOficial(' https://x.test/a ')).toBe('https://x.test/a');
-    expect(paraLigar('(66) 90000-0001')).toBe('tel:+5566900000001'); expect(paraLigar('sem')).toBeNull();
+    expect(paraLigar('(66) 99999-9999')).toBe('tel:+5566999999999'); expect(paraLigar('sem')).toBeNull();
   });
   it('horas de cada mês com o ano anterior', () => {
     const h = horasPorMes([{ data_atendimento: '2026-02-01', horas: 1.5 }, { data_atendimento: '2026-02-28', horas: 2 }, { data_atendimento: '2025-02-10', horas: 4 }] as any, 2026);
@@ -65,7 +65,7 @@ describe('Associações: telas', () => {
   it('o site oficial abre sem o CNPJ no endereço e deixa o CNPJ copiado', async () => {
     abrir('/associacoes/a1?doc=i1'); const site = await screen.findByRole('link', { name: /Abrir o site oficial/ }); expect(site).toHaveAttribute('href', 'https://exemplo.test/um'); fireEvent.click(site); expect(b.copiado).toBe('11.222.333/0001-81');
   });
-  it('mostra o telefone para ligar', async () => { abrir('/associacoes/a1'); expect(await screen.findByRole('link', { name: 'Ligar para Rute Exemplo' })).toHaveAttribute('href', 'tel:+5566900000001'); });
+  it('mostra o telefone para ligar', async () => { abrir('/associacoes/a1'); expect(await screen.findByRole('link', { name: 'Ligar para Rute Exemplo' })).toHaveAttribute('href', 'tel:+5566999999999'); });
   it('"não se aplica" pede motivo e toque duplo grava uma vez', async () => {
     abrir('/associacoes/a2?doc=i1'); await clicar('Não se aplica a esta associação'); expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Por que não se aplica?'), { target: { value: 'sem empregados' } }); const c = screen.getByRole('button', { name: 'Confirmar' }); fireEvent.click(c); fireEvent.click(c);
