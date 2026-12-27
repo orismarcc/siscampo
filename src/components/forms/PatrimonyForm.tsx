@@ -11,6 +11,9 @@ import {
 } from '@/components/ui/dialog';
 import { AlertTriangle, ImageIcon, X, Plus, Navigation } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { numeroOuNulo } from '@/lib/frotaTecnico';
+import { otimizarComprovanteDam } from '@/lib/jpegSemMetadados';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -77,24 +80,22 @@ interface PatrimonyFormProps {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function parseCurrencyInput(raw: string): number | null {
-  const cleaned = raw.replace(/[^\d,\.]/g, '').replace(',', '.');
-  const n = parseFloat(cleaned);
-  return isNaN(n) ? null : n;
+/** "206.400,00", "R$ 206.400" e "206400,5" viram número. Vazio é null; o que não for valor é NaN. */
+export function lerValorDoBem(raw: string): number | null {
+  const t = raw.replace(/R\$|\s/gi, '');
+  return t ? numeroOuNulo(t) ?? NaN : null;
 }
 
-async function uploadPatrimonyImage(file: File, itemId: string, slot: number): Promise<string | null> {
+async function uploadPatrimonyImage(file: File, itemId: string, slot: number): Promise<string> {
+  // As fotos ficam em endereço aberto: saem sem a localização e os dados do aparelho.
+  file = await otimizarComprovanteDam(file);
   const ext = file.name.split('.').pop()?.toLowerCase() ?? 'jpg';
   const path = `${itemId}/photo-${slot}-${Date.now()}.${ext}`;
   const { error } = await supabase.storage
     .from('patrimony-images')
     .upload(path, file, { upsert: true });
-  if (error) {
-    console.error('[PatrimonyForm] Image upload error:', error);
-    return null;
-  }
-  const { data } = supabase.storage.from('patrimony-images').getPublicUrl(path);
-  return data?.publicUrl ?? null;
+  if (error) throw error;
+  return supabase.storage.from('patrimony-images').getPublicUrl(path).data.publicUrl;
 }
 
 // ─── ImageSlot ────────────────────────────────────────────────────────────────
@@ -155,6 +156,7 @@ function ImageSlot({ slot, file: _file, preview, existingUrl, onSelect, onClear 
 
 export function PatrimonyForm({ open, onOpenChange, item, onSubmit }: PatrimonyFormProps) {
   const isEditing = !!item;
+  const { toast } = useToast();
 
   // Static fields
   const [name, setName]                           = useState('');
@@ -262,6 +264,11 @@ export function PatrimonyForm({ open, onOpenChange, item, onSubmit }: PatrimonyF
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const valorDeCompra = lerValorDoBem(value), valorAtual = lerValorDoBem(currentValue);
+    if (Number.isNaN(valorDeCompra) || Number.isNaN(valorAtual)) {
+      toast({ title: 'Confira o valor', description: 'Escreva assim: 1.250,00', variant: 'destructive' });
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -286,8 +293,8 @@ export function PatrimonyForm({ open, onOpenChange, item, onSubmit }: PatrimonyF
         patrimony_number: patrimonyNumber,
         patrimony_number_state: patrimonyNumberState.trim() || null,
         description: description.trim() || null,
-        value: parseCurrencyInput(value),
-        current_value: parseCurrencyInput(currentValue),
+        value: valorDeCompra,
+        current_value: valorAtual,
         category: category || null,
         acquisition_date: acquisitionDate || null,
         written_off: writtenOff,
@@ -310,6 +317,9 @@ export function PatrimonyForm({ open, onOpenChange, item, onSubmit }: PatrimonyF
 
       onSubmit(payload);
       onOpenChange(false);
+    } catch (erro) {
+      console.error('[PatrimonyForm] Image upload error:', erro);
+      toast({ title: 'A foto não foi enviada', description: 'Nada foi salvo. Confira a internet e tente de novo.', variant: 'destructive' });
     } finally {
       setIsSubmitting(false);
     }
