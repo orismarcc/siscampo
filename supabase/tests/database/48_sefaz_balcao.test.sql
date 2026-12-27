@@ -2,6 +2,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(41);
+insert into private.secrets (name, value) values ('cpf_encryption_key', 'chave-de-teste-ci') on conflict (name) do nothing;
 create temp table gente (q text primary key, id uuid, papel text, cargo text);
 insert into gente values ('pleno', '48000000-0000-0000-0000-0000000000a1', 'admin', 'Supervisor'), ('coord', '48000000-0000-0000-0000-0000000000a2', 'admin', 'Coordenador'),
   ('assist', '48000000-0000-0000-0000-0000000000a3', 'admin', 'Assistente de Campo'), ('oper', '48000000-0000-0000-0000-0000000000b1', 'operator', null);
