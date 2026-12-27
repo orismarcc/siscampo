@@ -21,7 +21,7 @@ import { calcularMetricas, problemaArquivo, type AtendimentoAssociacao, type Ces
 type Maquina = { id: string; name: string; patrimony_number?: string | null; is_active?: boolean | null };
 const nomeMaquina = (m?: Maquina) => (m ? `${m.name}${m.patrimony_number ? ` (${m.patrimony_number})` : ''}` : 'Máquina removida');
 
-function CessaoDialog({ aberto, associacaoId, cessao, maquinas, ocupadas, onClose }: {
+export function CessaoDialog({ aberto, associacaoId, cessao, maquinas, ocupadas, onClose }: {
   aberto: boolean; associacaoId: string; cessao: Cessao | null; maquinas: Maquina[]; ocupadas: Set<string>; onClose: () => void;
 }) {
   const { toast } = useToast();
@@ -36,14 +36,17 @@ function CessaoDialog({ aberto, associacaoId, cessao, maquinas, ocupadas, onClos
     setMaquina(cessao?.machinery_id ?? ''); setData(cessao?.data_cessao ?? hojeISO()); setObs(cessao?.observacao ?? ''); setTermo(null);
   }, [aberto, cessao?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const disponiveis = maquinas.filter((m) => (m.is_active !== false && !ocupadas.has(m.id)) || m.id === cessao?.machinery_id);
+  const ocupado = useRef(false);
   const gravar = async () => {
+    if (ocupado.current) return;
+    ocupado.current = true;
     try {
       await salvar.mutateAsync({
         id: cessao?.id, termo, termoAnterior: cessao?.termo_path ?? null,
         dados: { associacao_id: associacaoId, machinery_id: maquina, data_cessao: data, data_devolucao: cessao?.data_devolucao ?? null, observacao: obs.trim() || null },
       });
       onClose();
-    } catch { /* aviso */ }
+    } catch { /* aviso */ } finally { ocupado.current = false; }
   };
   return (
     <Dialog open={aberto} onOpenChange={(o) => { if (!o && !salvar.isPending) onClose(); }}>

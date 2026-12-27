@@ -1,5 +1,5 @@
 // Cadastrar / editar associação, em seções com explicações curtas.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
@@ -43,14 +43,15 @@ export function AssociacaoFormDialog({ aberto, associacao, existentes, onClose, 
   const { data: assentamentos = [] } = useSettlements();
   const [f, setF] = useState<AssociacaoEntrada>(vazio());
   const [cnpjTxt, setCnpjTxt] = useState('');
+  const aoAbrir = useRef<AssociacaoEntrada | null>(null), ocupado = useRef(false);
 
   useEffect(() => {
     if (!aberto) return;
     if (associacao) {
       const { id: _i, created_at: _c, updated_at: _u, ...resto } = associacao;
-      setF(resto);
+      setF(resto); aoAbrir.current = resto;
       setCnpjTxt(formatarCnpj(associacao.cnpj));
-    } else { setF(vazio()); setCnpjTxt(''); }
+    } else { setF(vazio()); setCnpjTxt(''); aoAbrir.current = null; }
   }, [aberto, associacao?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = <K extends keyof AssociacaoEntrada>(k: K, v: AssociacaoEntrada[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -64,15 +65,18 @@ export function AssociacaoFormDialog({ aberto, associacao, existentes, onClose, 
   const podeSalvar = f.nome.trim().length > 0 && !cnpjInvalido && !cnpjRepetido && !mandatoInvalido && !salvar.isPending;
 
   const gravar = async () => {
-    if (!podeSalvar) return;
+    if (!podeSalvar || ocupado.current) return;
+    const tudo: AssociacaoEntrada = { ...f, nome: f.nome.trim(), cnpj: cnpj || null, numero_associados: f.numero_associados ?? null };
+    // Ao editar, vai só o que mudou: quem mexeu em outro campo ao mesmo tempo não perde nada.
+    const antes = aoAbrir.current;
+    const dados = antes ? Object.fromEntries(Object.entries(tudo).filter(([k, v]) => v !== antes[k as keyof AssociacaoEntrada])) : tudo;
+    if (associacao && !Object.keys(dados).length) { onClose(); return; }
+    ocupado.current = true;
     try {
-      const r = await salvar.mutateAsync({
-        id: associacao?.id,
-        dados: { ...f, nome: f.nome.trim(), cnpj: cnpj || null, numero_associados: f.numero_associados ?? null },
-      });
+      const r = await salvar.mutateAsync({ id: associacao?.id, dados });
       onClose();
       onSalva?.(r.assoc);
-    } catch { /* aviso já exibido */ }
+    } catch { /* aviso já exibido */ } finally { ocupado.current = false; }
   };
 
   return (

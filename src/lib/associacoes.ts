@@ -328,3 +328,37 @@ export function alertasVencimento(
   });
   return lista.sort((x, y) => x.dias - y.dias);
 }
+
+// ─── Tela nova: cartões, avisos e atalhos ────────────────────────────────────
+
+/** Onde a associação está: tudo em dia, falta pouco (70% ou mais) ou falta bastante. */
+export type Faixa = 'dia' | 'pouco' | 'muito';
+export const FAIXAS: { id: Faixa; nome: string; cor: string }[] = [
+  { id: 'dia', nome: 'Tudo em dia', cor: '#418c35' },
+  { id: 'pouco', nome: 'Falta pouco', cor: '#d08a1d' },
+  { id: 'muito', nome: 'Falta bastante', cor: '#c2372e' },
+];
+export const faixaDe = (r: Regularidade): Faixa => (r.regular ? 'dia' : r.percentual >= 70 ? 'pouco' : 'muito');
+
+/** Só endereço https vira atalho. */
+export const siteOficial = (link: string | null | undefined) => (/^https:\/\/[^\s]+$/i.test(link?.trim() ?? '') ? link!.trim() : null);
+/** Número para ligar: só os algarismos. */
+export const paraLigar = (tel: string | null | undefined) => { const d = soDigitos(tel); return d.length >= 8 ? `tel:${d.length === 10 || d.length === 11 ? `+55${d}` : d}` : null; };
+
+export interface Aviso { chave: string; associacao: Associacao; titulo: string; dias: number; /** Item ou documento para abrir; vazio = mandato. */ doc: string | null }
+/** O que venceu ou vence em até 30 dias, com os mandatos, do mais atrasado ao mais folgado. */
+export function avisosDe(associacoes: Associacao[], itens: ItemChecklist[], docs: DocumentoAssociacao[], dispensas: Dispensa[]): Aviso[] {
+  const l: Aviso[] = alertasVencimento(associacoes, itens, docs, dispensas).map((a) => ({ chave: a.chave, associacao: a.associacao, titulo: a.titulo, dias: a.dias, doc: a.documento.item_id ?? a.documento.id }));
+  associacoes.filter((a) => a.situacao !== 'inativa').forEach((a) => {
+    const v = statusVencimento(a.mandato_fim);
+    if (v.status !== 'ok' && v.dias !== null) l.push({ chave: `${a.id}:mandato`, associacao: a, titulo: 'Mandato da diretoria', dias: v.dias, doc: null });
+  });
+  return l.sort((x, y) => x.dias - y.dias);
+}
+export const quandoVence = (dias: number) => (dias === 0 ? 'Vence hoje' : dias < 0 ? `Venceu há ${-dias} ${dias === -1 ? 'dia' : 'dias'}` : `Vence em ${dias} ${dias === 1 ? 'dia' : 'dias'}`);
+
+/** Horas de cada mês do ano, com as do ano anterior ao lado. */
+export function horasPorMes(lista: AtendimentoAssociacao[], ano: number) {
+  const soma = (a: number, m: number) => { const mes = `${a}-${String(m).padStart(2, '0')}`; return Math.round(lista.reduce((s, x) => s + (x.data_atendimento.startsWith(mes) ? num(x.horas) : 0), 0) * 10) / 10; };
+  return Array.from({ length: 12 }, (_, i) => ({ mes: i + 1, n: soma(ano, i + 1), antes: soma(ano - 1, i + 1) }));
+}

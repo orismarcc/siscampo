@@ -1,6 +1,6 @@
 // Atendimentos de patrulha mecanizada feitos pela associação com os
 // associados — lançados como na Secretaria e somados aos números do município.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -64,7 +64,7 @@ function ProdutorBusca({ produtores, valor, onEscolher }: { produtores: Produtor
   );
 }
 
-function AtendimentoDialog({ aberto, associacao, atendimento, cessoesAtivas, onClose }: {
+export function AtendimentoDialog({ aberto, associacao, atendimento, cessoesAtivas, onClose }: {
   aberto: boolean; associacao: Associacao; atendimento: AtendimentoAssociacao | null; cessoesAtivas: Cessao[]; onClose: () => void;
 }) {
   const salvar = useSalvarAtendimentoAssociacao();
@@ -104,7 +104,10 @@ function AtendimentoDialog({ aberto, associacao, atendimento, cessoesAtivas, onC
   const temProdutor = semCadastro ? produtorNome.trim().length > 0 : !!produtorId;
   const podeSalvar = temProdutor && !!tipo && !!data && !salvar.isPending;
 
+  const ocupado = useRef(false);
   const gravar = async () => {
+    if (ocupado.current) return;
+    ocupado.current = true;
     try {
       await salvar.mutateAsync({
         id: atendimento?.id,
@@ -118,7 +121,7 @@ function AtendimentoDialog({ aberto, associacao, atendimento, cessoesAtivas, onC
         },
       });
       onClose();
-    } catch { /* aviso */ }
+    } catch { /* aviso */ } finally { ocupado.current = false; }
   };
 
   return (

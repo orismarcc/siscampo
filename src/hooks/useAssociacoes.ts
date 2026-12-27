@@ -45,6 +45,18 @@ export const useDispensas = () => useTabela<Dispensa>(QK_ASSOC.dispensas, 'assoc
 export const useCessoes = () => useTabela<Cessao>(QK_ASSOC.cessoes, 'associacao_cessoes', [['data_cessao', false], ['id', true]]);
 export const useAtendimentosAssociacoes = () => useTabela<AtendimentoAssociacao>(QK_ASSOC.atendimentos, 'associacao_atendimentos', [['data_atendimento', false], ['id', true]]);
 
+/** Só os atendimentos deste ano e do anterior, para as somas da tela inicial. */
+export const useUsoDasMaquinas = (ano: number) => useQuery({
+  queryKey: [...QK_ASSOC.atendimentos, 'uso', ano],
+  queryFn: () => fetchAllRows<AtendimentoAssociacao>(() => db.from('associacao_atendimentos').select('id,associacao_id,producer_id,produtor_nome,demand_type_id,machinery_id,data_atendimento,horas,area_ha,combustivel_litros')
+    .gte('data_atendimento', `${ano - 1}-01-01`).lte('data_atendimento', `${ano}-12-31`).order('data_atendimento', { ascending: false }).order('id')),
+});
+/** Os atendimentos de uma associação. */
+export const useAtendimentosDa = (associacaoId: string) => useQuery({
+  queryKey: [...QK_ASSOC.atendimentos, 'de', associacaoId], enabled: !!associacaoId,
+  queryFn: () => fetchAllRows<AtendimentoAssociacao>(() => db.from('associacao_atendimentos').select('*').eq('associacao_id', associacaoId).order('data_atendimento', { ascending: false }).order('id')),
+});
+
 // ─── Arquivos ────────────────────────────────────────────────────────────────
 
 export async function abrirArquivoAssociacao(path: string, baixarComo?: string): Promise<void> {
@@ -89,7 +101,7 @@ function useMutacao<TArgs, TRes>(fn: (a: TArgs) => Promise<TRes>, opts: {
 export type AssociacaoEntrada = Omit<Associacao, 'id' | 'created_at' | 'updated_at'>;
 
 export const useSalvarAssociacao = () => useMutacao(
-  async ({ id, dados }: { id?: string; dados: AssociacaoEntrada }) => {
+  async ({ id, dados }: { id?: string; dados: Partial<AssociacaoEntrada> }) => {
     const q = id ? db.from('associacoes').update(dados).eq('id', id) : db.from('associacoes').insert(dados);
     const { data, error } = await q.select().single();
     if (error) throw error;
