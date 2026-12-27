@@ -2100,27 +2100,21 @@ export function useDeletePatrimony() {
   const { toast } = useToast();
   return useMutation({
     mutationFn: async (id: string) => {
-      // A-08: fetch all 3 image URLs before deleting to clean up Storage
-      const { data: item } = await supabase
+      // O bem sai primeiro: se o banco recusar, as fotos continuam lá.
+      const { data: item, error } = await supabase
         .from('patrimony')
-        .select('image_url, image_url_2, image_url_3')
+        .delete()
         .eq('id', id)
+        .select('image_url, image_url_2, image_url_3')
         .maybeSingle();
-
-      if (item) {
-        const urls = [item.image_url, item.image_url_2, item.image_url_3].filter(Boolean) as string[];
-        for (const url of urls) {
-          try {
-            const match = url.match(/patrimony-images\/(.+)$/);
-            if (match) await supabase.storage.from('patrimony-images').remove([match[1]]);
-          } catch (storageErr) {
-            console.warn('[useDeletePatrimony] Falha ao remover imagem do storage:', storageErr);
-          }
-        }
-      }
-
-      const { error } = await supabase.from('patrimony').delete().eq('id', id);
       if (error) throw error;
+      if (!item) throw new Error('Este bem já foi excluído ou você não tem permissão para excluir.');
+
+      const caminhos = [item.image_url, item.image_url_2, item.image_url_3].map((url) => url?.match(/patrimony-images\/(.+)$/)?.[1]).filter(Boolean) as string[];
+      if (caminhos.length) {
+        const { error: naoSaiu } = await supabase.storage.from('patrimony-images').remove(caminhos);
+        if (naoSaiu) console.warn('[useDeletePatrimony] Falha ao remover imagem do storage:', naoSaiu);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['patrimony'] });
