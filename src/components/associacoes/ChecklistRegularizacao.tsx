@@ -71,7 +71,10 @@ export function DocumentoDialog({ aberto, associacaoId, itens, itemInicial, docu
     setArquivo(f);
   };
 
+  const ocupado = useRef(false);
   const gravar = async () => {
+    if (ocupado.current) return;
+    ocupado.current = true;
     try {
       await salvar.mutateAsync({
         id: documento?.id,
@@ -83,7 +86,7 @@ export function DocumentoDialog({ aberto, associacaoId, itens, itemInicial, docu
         },
       });
       onClose();
-    } catch { /* aviso já exibido */ }
+    } catch { /* aviso já exibido */ } finally { ocupado.current = false; }
   };
 
   return (

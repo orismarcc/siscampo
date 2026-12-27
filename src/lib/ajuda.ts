@@ -106,16 +106,18 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     nome: 'Associações', paraQue: 'Acompanha a documentação, as máquinas cedidas e os atendimentos das associações rurais.',
     tarefas: [
       { como: 'Cadastrar uma associação', passos: ['Toque em "Nova associação".', 'Só o nome é obrigatório. O resto pode ser completado depois.'] },
-      { como: 'Ver o que está vencendo', passos: ['Abra a aba "Painel".', 'Toque no aviso para abrir a associação.'] },
-      { como: 'Mudar os documentos exigidos', passos: ['Abra a aba "Checklist padrão".', 'A mudança vale para todas as associações.'] },
+      { como: 'Resolver o que falta', passos: ['No cartão da associação, toque no nome do documento que falta.', 'Veja como conseguir e toque em "Anexar".'] },
+      { como: 'Tirar uma certidão', passos: ['Em "Sites oficiais", toque na certidão.', 'Dentro da associação, o CNPJ é copiado quando você abre o site: é só colar.'] },
+      { como: 'Mudar os documentos pedidos', passos: ['Toque nos três pontos e em "Documentos pedidos".', 'A mudança vale para todas as associações.'] },
     ],
   },
   '/associacoes/:id': {
     nome: 'Associação', paraQue: 'Tudo de uma associação: documentos, máquinas cedidas, atendimentos e dados da diretoria.',
     tarefas: [
-      { como: 'Anexar um documento', passos: ['Na regularização, ache o documento na lista.', 'Anexe o arquivo e informe a validade, se houver.'] },
-      { como: 'Quando um documento não é exigido', passos: ['Marque que ele não se aplica a esta associação.', 'Escreva o motivo.'] },
-      { como: 'Registrar a devolução de uma máquina', passos: ['Abra a parte de maquinário.', 'Na cessão, registre a devolução e confirme a data.'] },
+      { como: 'Anexar um documento', passos: ['Em "Documentos", ache o que falta e toque em "Anexar".', 'Escolha o arquivo e informe a validade, se houver.'] },
+      { como: 'Quando um documento não é exigido', passos: ['Toque em "Ver" no documento e em "Não se aplica".', 'Escreva o motivo.'] },
+      { como: 'Registrar um atendimento', passos: ['Abra "Atendimentos" e toque em "Registrar atendimento".', 'Informe quem foi atendido, o serviço e a máquina.'] },
+      { como: 'Registrar a devolução de uma máquina', passos: ['Abra "Máquinas" e toque em "Devolver".', 'Confirme a data.'] },
     ],
     dica: 'Se a associação parou de funcionar, mude a situação para Inativa em vez de excluir.',
   },
@@ -279,9 +281,9 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
-  const [chave, valor] = ANTIGAS[caminho] ?? [];
+  const [chave, valor] = ANTIGAS[caminho.startsWith('/associacoes/') ? '/associacoes' : caminho] ?? [];
   try { return !!chave && localStorage.getItem(chave) === valor; } catch { return false; }
 }

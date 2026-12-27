@@ -1,0 +1,48 @@
+/* Associações: cartões com o anel, avisos e a página de cada uma. */
+.ass :is(button, a, input, select, summary):focus-visible { outline: 3px solid hsl(38 92% 45%); outline-offset: 2px; }
+.ass-topo { display: grid; gap: 10px 32px; }
+@media (min-width: 760px) { .ass-topo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; } }
+.ass-barra { display: flex; height: 16px; gap: 3px; margin: 12px 0 8px; } .ass-barra i { min-width: 5px; border-radius: 4px; background: var(--k); }
+.ass-leg button { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 10px; border-top: 1px solid hsl(var(--border)); padding: 6px; text-align: left; }
+.ass-leg li:first-child button { border-top: 0; } .ass-leg [aria-pressed='true'] { background: hsl(113 30% 94%); font-weight: 700; }
+.ass-leg i { width: 13px; height: 13px; flex: none; border-radius: 4px; background: var(--k); } .ass-leg b { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+.ass-cartoes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr)); }
+.ass-cartao { display: grid; height: 100%; grid-template-rows: 1fr auto; overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 18px; background: hsl(var(--card)); }
+.ass-abre { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 16px; text-align: left; }
+.ass-pe { display: flex; min-height: 56px; align-items: center; justify-content: space-between; gap: 8px; border-top: 1.5px solid hsl(var(--border)); background: hsl(113 30% 96%); padding: 4px 8px 4px 16px; }
+.ass-pe .ent-link { min-width: 0; line-height: 1.2; }
+.ass-ic { display: grid; width: 46px; height: 46px; flex: none; place-items: center; border: 1.5px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--card)); color: hsl(var(--primary)); }
+
+.ass-lst { overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--card)); }
+.ass-lst > li + li { border-top: 1px solid hsl(var(--border)); }
+.ass-ln { display: flex; width: 100%; min-height: 64px; align-items: center; gap: 12px; padding: 10px 14px; text-align: left; }
+.ass-s { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 10px; }
+.ass-s[data-s='ok'] { background: hsl(113 38% 88%); color: hsl(113 45% 20%); } .ass-s:is([data-s='vencendo'], [data-s='sem_validade']) { background: hsl(42 100% 87%); color: hsl(36 100% 20%); }
+.ass-s[data-s='vencido'] { background: #b3261e; color: #fff; } .ass-s[data-s='pendente'] { background: hsl(5 85% 93%); color: hsl(5 75% 32%); } .ass-s[data-s='dispensado'] { background: hsl(var(--muted)); color: hsl(var(--foreground)); }
+
+.ass-casas { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 14px; background: hsl(var(--border)); }
+.ass-casas button { min-width: 0; background: hsl(var(--card)); padding: 11px 14px; text-align: left; } .ass-casas b { display: block; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.ass-casas [aria-pressed='true'] { background: hsl(113 30% 94%); box-shadow: inset 0 -4px 0 hsl(var(--primary)); }
+@media (min-width: 760px) { .ass-casas { grid-template-columns: repeat(4, 1fr); } }
+.ass-nums { display: flex; flex-wrap: wrap; gap: 1.5px; overflow: hidden; border: 1.5px solid hsl(var(--border)); border-radius: 12px; background: hsl(var(--border)); }
+.ass-nums div { flex: 1 1 120px; background: hsl(var(--card)); padding: 10px 12px; } .ass-nums dd { font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ass-rk button { display: grid; width: 100%; min-height: 50px; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; border-radius: 10px; padding: 8px 6px; text-align: left; }
+.ass-rk i { grid-column: 1 / -1; height: 9px; width: var(--w); border-radius: 4px; background: #4f9a43; }
+.ass-como { border: 1.5px solid hsl(113 28% 80%); border-radius: 14px; background: hsl(113 30% 96%); padding: 13px 15px; }
+@media (max-width: 599px) { .ass-cabeca .ass-anel { zoom: .8; } .ass-meses .sef-cols { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 10px; } .ass-ln { gap: 10px; padding-inline: 11px; } }
+
+.dark .ass-leg [aria-pressed='true'], .dark .ass-pe, .dark .ass-como, .dark .ass-casas [aria-pressed='true'] { background: hsl(113 12% 18%); } .dark .ass-como { border-color: hsl(113 18% 32%); }
+.dark .ass-s[data-s='ok'] { background: hsl(113 22% 24%); color: hsl(113 40% 80%); } .dark .ass-s:is([data-s='vencendo'], [data-s='sem_validade']) { background: hsl(38 60% 22%); color: hsl(42 100% 85%); } .dark .ass-s[data-s='pendente'] { background: hsl(5 35% 24%); color: hsl(5 90% 87%); }
+@media (hover: hover) {
+  .ass-leg button:hover, button.ass-ln:hover, .ass-rk button:hover, .ass-casas button:hover, .ass-ic:hover { background: hsl(113 30% 96%); } .dark :is(.ass-leg button, button.ass-ln, .ass-rk button, .ass-casas button, .ass-ic):hover { background: hsl(113 12% 18%); }
+  .ass-cartao:hover { border-color: hsl(var(--primary)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ass-cartao { transition: border-color .2s, transform .25s cubic-bezier(.2, .8, .2, 1); animation: ass-entra .45s cubic-bezier(.2, .9, .3, 1) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+  .ass-anel circle:nth-of-type(2) { animation: ass-anel .9s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 35ms + .15s); }
+  .ass-barra i, .ass-rk i { transform-origin: left; animation: ass-cresce .7s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ass-leg button, .ass-casas button, .ass-ln, .ass-ic { transition: background-color .2s, box-shadow .2s; } .ass-novo { animation: ass-novo 1.8s; }
+  @keyframes ass-entra { from { opacity: 0; transform: translateY(12px); } } @keyframes ass-cresce { from { transform: scaleX(0); } } @keyframes ass-anel { from { stroke-dashoffset: 163.4; } } @keyframes ass-novo { 0%, 55% { background: hsl(113 38% 84%); } }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { .ass-cartao:hover { transform: translateY(-3px); } }
