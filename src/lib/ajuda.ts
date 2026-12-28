@@ -264,7 +264,7 @@ const AJUDA: Record<string, AjudaDaPagina> = {
   '/login': {
     nome: 'Entrar no Siscampo', paraQue: 'Use o e-mail e a senha que a secretaria cadastrou para você.',
     tarefas: [
-      { como: 'Não consigo entrar', passos: ['Confira se o e-mail está certo e se a tecla de maiúsculas está desligada.', 'Veja se há internet. O primeiro acesso precisa dela.', 'Se não der certo, peça uma nova senha à equipe interna.'] },
+      { como: 'Não consigo entrar', passos: ['Confira se o e-mail está certo.', 'Toque em "Mostrar" para conferir a senha.', 'Veja se há internet. O primeiro acesso precisa dela.', 'Se não der certo, peça uma nova senha à equipe interna.'] },
       { como: 'Ainda não tenho cadastro', passos: ['Peça o cadastro à equipe interna da secretaria.'] },
     ],
     dica: 'Quer só ver os números públicos? Toque em "Painel de transparência".',
