@@ -48,7 +48,7 @@ export const useAtendimentosAssociacoes = () => useTabela<AtendimentoAssociacao>
 /** Só os atendimentos deste ano e do anterior, para as somas da tela inicial. */
 export const useUsoDasMaquinas = (ano: number) => useQuery({
   queryKey: [...QK_ASSOC.atendimentos, 'uso', ano],
-  queryFn: () => fetchAllRows<AtendimentoAssociacao>(() => db.from('associacao_atendimentos').select('id,associacao_id,producer_id,produtor_nome,demand_type_id,machinery_id,data_atendimento,horas,area_ha,combustivel_litros')
+  queryFn: () => fetchAllRows<AtendimentoAssociacao>(() => db.from('associacao_atendimentos').select('id,associacao_id,producer_id,associado_id,situacao,produtor_nome,demand_type_id,machinery_id,data_atendimento,horas,area_ha,combustivel_litros')
     .gte('data_atendimento', `${ano - 1}-01-01`).lte('data_atendimento', `${ano}-12-31`).order('data_atendimento', { ascending: false }).order('id')),
 });
 /** Os atendimentos de uma associação. */

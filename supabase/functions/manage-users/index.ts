@@ -76,8 +76,11 @@ const createUserSchema = z.object({
   // Opcionais: permitem criar um membro interno (ex.: Assistente de Campo).
   // Ausentes = operador comum (comportamento anterior, retrocompatível).
   // "motorista": só dirige — vê apenas Minhas viagens (Frota etapa 3b).
-  role: z.enum(["operator", "admin", "motorista"]).optional(),
+  role: z.enum(["operator", "admin", "motorista", "associacao"]).optional(),
   jobTitle: z.string().max(50).optional(),
+  // Só para o acesso de uma associação (presidente ou colaborador).
+  associacaoId: z.string().uuid().optional(),
+  funcao: z.enum(["presidente", "colaborador"]).optional(),
 });
 
 const updateUserSchema = z.object({
@@ -178,8 +181,15 @@ Deno.serve(async (req) => {
         );
       }
 
-      const { email, password, name, role: reqRole, jobTitle } = parsed.data;
-      const targetRole = reqRole === "admin" ? "admin" : reqRole === "motorista" ? "motorista" : "operator";
+      const { email, password, name, role: reqRole, jobTitle, associacaoId, funcao } = parsed.data;
+      const targetRole = reqRole === "admin" || reqRole === "motorista" || reqRole === "associacao" ? reqRole : "operator";
+
+      // Acesso de associação é de gente de fora: só a equipe plena cria.
+      if (targetRole === "associacao") {
+        if (!pleno) return errorResponse(cors, 403, "Apenas Secretário, Diretor ou Supervisor criam acesso de associação.");
+        if (!associacaoId || !funcao || jobTitle) return errorResponse(cors, 400, "Informe a associação e a função.");
+        if (password.length < 8) return errorResponse(cors, 400, "Senha deve ter no mínimo 8 caracteres.");
+      }
 
       // Defesa em profundidade: criar um MEMBRO INTERNO (role admin e/ou cargo)
       // exige que o solicitante seja admin PLENO (não Coordenador nem Assistente).
@@ -215,6 +225,17 @@ Deno.serve(async (req) => {
       if (roleError) {
         await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
         return errorResponse(cors, 500, "Erro interno ao criar usuário.");
+      }
+
+      if (targetRole === "associacao") {
+        const { error: linkError } = await supabaseAdmin
+          .from("associacao_usuarios")
+          .insert({ user_id: newUser.user.id, associacao_id: associacaoId, funcao });
+        // Sem o vínculo o acesso não serve: desfaz.
+        if (linkError) {
+          await supabaseAdmin.auth.admin.deleteUser(newUser.user.id);
+          return errorResponse(cors, 500, "Erro interno ao criar usuário.");
+        }
       }
 
       const { error: profileError } = await supabaseAdmin
@@ -302,6 +323,11 @@ Deno.serve(async (req) => {
         if (internoError || interno.length > 0) {
           return errorResponse(cors, 403, "Sem permissão para alterar membros da equipe interna.");
         }
+        const { data: deFora, error: deForaError } = await supabaseAdmin
+          .from("user_roles").select("id").eq("user_id", userId).eq("role", "associacao").limit(1);
+        if (deForaError || deFora.length > 0) {
+          return errorResponse(cors, 403, "Sem permissão para alterar o acesso de uma associação.");
+        }
       }
 
       // Redefinição de senha: só admin pleno (Secretário/Diretor/Supervisor) —
@@ -338,7 +364,7 @@ Deno.serve(async (req) => {
           .from("user_roles")
           .update({ is_active })
           .eq("user_id", userId)
-          .in("role", ["operator", "motorista"]);
+          .in("role", ["operator", "motorista", "associacao"]);
 
         if (statusError) {
           return errorResponse(cors, 400, "Não foi possível atualizar o status.");

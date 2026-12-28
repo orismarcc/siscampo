@@ -11,6 +11,7 @@ import { AtendimentoDialog } from '@/components/associacoes/AtendimentosAssociac
 import { DocumentoDialog } from '@/components/associacoes/ChecklistRegularizacao';
 import { AnelRegularidade, SituacaoBadge, dataBR, fmtNum } from '@/components/associacoes/comum';
 import { JanelaDocumento, comoEsta } from '@/components/associacoes/JanelaDocumento';
+import { AcessoAoCaderno, ProdutoresDaAssociacao } from '@/components/associacoes/CadernoDaAssociacao';
 import { CessaoDialog } from '@/components/associacoes/MaquinasCedidas';
 import { Contato, Seta, Sinal, SiteOficial, Uso, Vazio } from '@/components/associacoes/Pecas';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -29,14 +30,15 @@ import { useDocumentacao, useVisual } from '@/hooks/useTelaAssociacoes';
 import { useToast } from '@/hooks/use-toast';
 import { CATEGORIAS_CHECKLIST, calcularMetricas, formatarCnpj, quandoVence, tipoAssociacao, type Associacao, type AtendimentoAssociacao, type Cessao, type DocumentoAssociacao, type ItemChecklist, type SituacaoItem } from '@/lib/associacoes';
 import { friendlyDbError } from '@/lib/dbErrors';
+import { situacaoDe } from '@/lib/caderno';
 import { quantos } from '@/lib/sefaz';
 import { telaSobDemanda } from '@/lib/telas';
 import { statusVencimento } from '@/lib/vencimento';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Antiga = telaSobDemanda(() => import('@/pages/AssociacaoAntiga') as any) as unknown as ComponentType<{ usarNova: () => void }>;
-type Aba = 'regularizacao' | 'maquinas' | 'atendimentos' | 'dados';
-const ABAS: Aba[] = ['regularizacao', 'maquinas', 'atendimentos', 'dados'], PARTE = 30;
+type Aba = 'regularizacao' | 'maquinas' | 'atendimentos' | 'produtores' | 'dados';
+const ABAS: Aba[] = ['regularizacao', 'maquinas', 'atendimentos', 'produtores', 'dados'], PARTE = 30;
 type Nome = { id: string; name: string; patrimony_number?: string | null; is_active?: boolean | null };
 const Titulo = ({ children }: { children: ReactNode }) => <h2 className="mb-2.5 mt-5 text-[19px] font-bold tracking-tight first:mt-0">{children}</h2>;
 
@@ -72,7 +74,7 @@ function Atendimentos({ a, ats, cessoes, hoje }: { a: Associacao; ats: Atendimen
     <Button className="vivo-tecla h-12 text-base" onClick={() => setMudando(null)}><Plus aria-hidden className="mr-1.5 h-5 w-5" />Registrar atendimento</Button>
     {!ats.length ? <Vazio>Nenhum atendimento registrado ainda.</Vazio> : <><section className="rounded-2xl border-[1.5px] bg-card p-4"><Uso lista={ats} hoje={hoje} anos={anos} /></section>
       <section><Titulo>{quantos(ats.length, 'atendimento', 'atendimentos')} ao todo</Titulo><ul className="ass-lst">{ats.slice(0, limite).map((x) => { const quem = x.produtor_nome || nome(produtores, x.producer_id) || 'Produtor'; return <li key={x.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3.5"><div className="min-w-0 flex-[1_1_220px]"><strong className="block break-words leading-tight">{quem}</strong><span className="block text-[15px] text-foreground/75">{[dataBR(x.data_atendimento), nome(tipos, x.demand_type_id), nome(maquinas, x.machinery_id)].filter(Boolean).join(' · ')}</span><span className="font-semibold tabular-nums">{[x.horas != null && `${fmtNum(Number(x.horas))} h`, x.area_ha != null && `${fmtNum(Number(x.area_ha))} ha`, x.combustivel_litros != null && `${fmtNum(Number(x.combustivel_litros))} L`].filter(Boolean).join(' · ')}</span>{x.observacao && <span className="block break-words text-[15px]">{x.observacao}</span>}</div>
-        <div className="flex gap-2">{x.producer_id && <button type="button" className={`${TECLA} !px-3`} aria-label={`Ver cadastro de ${quem}`} onClick={() => nav(`/producers?produtor=${x.producer_id}`)}>Ver produtor<Seta /></button>}<button type="button" className="ass-ic" aria-label={`Editar atendimento de ${quem}`} onClick={() => setMudando(x)}><Pencil aria-hidden className="h-5 w-5" /></button>{canDelete && <button type="button" className="ass-ic !text-destructive" aria-label={`Excluir atendimento de ${quem}`} onClick={() => setTirar(x)}><Trash2 aria-hidden className="h-5 w-5" /></button>}</div></li>; })}</ul>
+        {x.associado_id ? <p className="text-[15px]"><span className={`rounded-full px-2 py-0.5 font-semibold ${situacaoDe(x).cor}`}>{situacaoDe(x).rotulo}</span> lançado pela associação</p> : <div className="flex gap-2">{x.producer_id && <button type="button" className={`${TECLA} !px-3`} aria-label={`Ver cadastro de ${quem}`} onClick={() => nav(`/producers?produtor=${x.producer_id}`)}>Ver produtor<Seta /></button>}<button type="button" className="ass-ic" aria-label={`Editar atendimento de ${quem}`} onClick={() => setMudando(x)}><Pencil aria-hidden className="h-5 w-5" /></button>{canDelete && <button type="button" className="ass-ic !text-destructive" aria-label={`Excluir atendimento de ${quem}`} onClick={() => setTirar(x)}><Trash2 aria-hidden className="h-5 w-5" /></button>}</div>}</li>; })}</ul>
         {ats.length > limite && <button type="button" className={`${TECLA} mt-3 w-full sm:w-auto`} onClick={() => setLimite((n) => n + PARTE)}>Mostrar mais (faltam {ats.length - limite})</button>}</section></>}
     <AtendimentoDialog aberto={mudando !== undefined} associacao={a} atendimento={mudando ?? null} cessoesAtivas={cessoes.filter((c) => c.associacao_id === a.id && !c.data_devolucao)} onClose={() => setMudando(undefined)} />
     <ConfirmDialog open={!!tirar} onOpenChange={(o) => { if (!o) setTirar(null); }} title="Excluir atendimento?" description="Ele deixa de contar nos números da associação e do município. Não dá para desfazer." confirmLabel="Excluir" variant="destructive" onConfirm={() => { if (tirar) excluir.mutate(tirar); setTirar(null); }} />
@@ -96,7 +98,7 @@ function AssociacaoTela({ usarAntiga }: { usarAntiga: () => void }) {
   const linha = (s: SituacaoItem) => <li key={s.item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5">
     <Sinal s={s.status} /><button type="button" className="min-h-12 min-w-0 flex-[1_1_170px] text-left" onClick={(e) => abrirDoc(s.item.id, e.currentTarget)}><strong className="block break-words leading-tight">{s.item.nome}</strong><span className="block break-words text-[15px] text-foreground/75">{comoEsta(s)}{!s.item.obrigatorio && ', opcional'}</span><span className="ent-link !min-h-0">Ver<Seta /></span></button>
     {s.status !== 'ok' && s.status !== 'dispensado' && <span className="flex flex-wrap gap-2 max-[599px]:w-full max-[599px]:pl-12"><SiteOficial link={s.item.link_oficial} cnpj={a.cnpj} className={`${TECLA} !px-3`}>Abrir o site</SiteOficial>{s.item.obrigatorio ? <Button className="vivo-tecla h-12 px-4 text-base" aria-label={`Anexar ${s.item.nome}`} onClick={() => setAnexo({ item: s.item, documento: null })}>Anexar</Button> : <button type="button" className={TECLA} aria-label={`Anexar ${s.item.nome}`} onClick={() => setAnexo({ item: s.item, documento: null })}>Anexar</button>}</span>}</li>;
-  const casas: [Aba, string, string][] = [['regularizacao', 'Documentos', `${r.obrigatoriosEmDia} de ${r.obrigatorios}`], ['maquinas', 'Máquinas', com === undefined ? '...' : String(com)], ['atendimentos', 'Atendimentos', ats.data ? fmtNum(ats.data.length) : '...'], ['dados', 'Dados', 'Ver']];
+  const casas: [Aba, string, string][] = [['regularizacao', 'Documentos', `${r.obrigatoriosEmDia} de ${r.obrigatorios}`], ['maquinas', 'Máquinas', com === undefined ? '...' : String(com)], ['atendimentos', 'Atendimentos', ats.data ? fmtNum(ats.data.length) : '...'], ['produtores', 'Produtores', 'Ver'], ['dados', 'Dados', 'Ver']];
 
   return (
     <div className="ass sef space-y-4">
@@ -114,19 +116,21 @@ function AssociacaoTela({ usarAntiga }: { usarAntiga: () => void }) {
         </div>
       </header>
       {m.status !== 'ok' && m.dias !== null && a.situacao !== 'inativa' && <div className="sef-aviso flex flex-wrap items-center gap-3"><p className="flex-[1_1_220px]">Mandato da diretoria: {quandoVence(m.dias).toLowerCase()} ({dataBR(a.mandato_fim)})</p>{ata && <button type="button" className={TECLA} onClick={() => setAnexo({ item: ata.item, documento: null })}><Paperclip aria-hidden className="h-5 w-5" />Anexar nova ata</button>}<button type="button" className={TECLA} onClick={() => setEditando(true)}>Mudar a data</button></div>}
-      <div role="group" aria-label="Partes da associação" className="ass-casas">{casas.map(([k, n, v]) => <button key={k} type="button" aria-pressed={aba === k} onClick={() => ir({ aba: k === 'regularizacao' ? null : k, doc: null }, true)}><b>{v}</b>{n}</button>)}</div>
+      <div role="group" aria-label="Partes da associação" className="ass-casas cinco">{casas.map(([k, n, v]) => <button key={k} type="button" aria-pressed={aba === k} onClick={() => ir({ aba: k === 'regularizacao' ? null : k, doc: null }, true)}><b>{v}</b>{n}</button>)}</div>
 
       {aba === 'regularizacao' && <div>
         {resolver.length ? <section><Titulo>Para resolver ({resolver.length})</Titulo><ul className="ass-lst">{resolver.map(linha)}</ul></section> : <p className="ass-como"><strong className="block">Documentação completa</strong>O sistema avisa 30 dias antes de algum vencer.</p>}
         {CATEGORIAS_CHECKLIST.map((c) => { const l = resto(c.id); return l.length > 0 && <section key={c.id} className="mt-5"><Titulo>{c.rotulo}</Titulo><ul className="ass-lst">{l.map(linha)}</ul></section>; })}
         <section className="mt-5"><Titulo>Outros documentos</Titulo>{avulsos.length > 0 && <ul className="ass-lst mb-3">{avulsos.map((d) => { const v = statusVencimento(d.data_validade); return <li key={d.id}><button type="button" className="ass-ln" onClick={(e) => abrirDoc(d.id, e.currentTarget)}><Sinal s={v.status === 'vencido' ? 'vencido' : v.status === 'proximo' ? 'vencendo' : 'ok'} /><span className="min-w-0 flex-1"><strong className="block break-words leading-tight">{d.titulo}</strong><span className="text-[15px] text-foreground/75">{d.data_validade ? `Vale até ${dataBR(d.data_validade)}` : 'Sem prazo'}</span></span><span className="ent-link">Ver<Seta /></span></button></li>; })}</ul>}<button type="button" className={TECLA} onClick={() => setAnexo({ item: null, documento: null })}><Paperclip aria-hidden className="h-5 w-5" />Anexar outro documento</button></section></div>}
       {(aba === 'maquinas' || aba === 'atendimentos') && (!ats.data || !cessoes.data ? (ats.isError || cessoes.isError ? <Falhou texto="Não foi possível carregar esta parte." tentar={() => { void ats.refetch(); void cessoes.refetch(); }} /> : <Skeleton className="h-56 rounded-2xl" />) : aba === 'maquinas' ? <Maquinas a={a} cessoes={cessoes.data} ats={ats.data} hoje={hoje} /> : <Atendimentos a={a} ats={ats.data} cessoes={cessoes.data} hoje={hoje} />)}
+      {aba === 'produtores' && <ProdutoresDaAssociacao associacaoId={id} />}
+      {aba === 'dados' && <AcessoAoCaderno associacaoId={id} />}
       {aba === 'dados' && <section className="rounded-2xl border-[1.5px] bg-card p-4 sm:p-5"><Dados l={[['Presidente', a.presidente_nome ?? 'Falta informar'], ['Telefone', a.presidente_telefone ?? 'Falta informar'], ['Mandato', a.mandato_fim ? `${a.mandato_inicio ? `${dataBR(a.mandato_inicio)} a ` : 'Até '}${dataBR(a.mandato_fim)}` : 'Falta informar o fim'], ['Associados', a.numero_associados ?? 'Falta informar'], ['CNPJ', a.cnpj ? formatarCnpj(a.cnpj) : 'Falta informar'], ['Tipo', tipoAssociacao(a.tipo)], ['Assentamento', lugar?.name], ['Sede', a.endereco], ['Telefone da sede', a.telefone], ['E-mail', a.email], ['Fundação', a.data_fundacao && dataBR(a.data_fundacao)]]} />{a.observacoes && <p className="mt-3 whitespace-pre-wrap break-words border-t pt-3">{a.observacoes}</p>}<button type="button" className={`${TECLA} mt-4`} onClick={() => setEditando(true)}><Pencil aria-hidden className="h-5 w-5" />Editar dados</button></section>}
 
       {(situacao || avulso) && !anexo && <JanelaDocumento key={pedido} a={a} s={situacao} avulso={avulso} de={de.current} fechar={fecharDoc} anexar={() => setAnexo({ item: situacao!.item, documento: null })} editar={(d) => setAnexo({ item: situacao?.item ?? null, documento: d })} />}
       <DocumentoDialog aberto={!!anexo} associacaoId={id} itens={doc.itens} itemInicial={anexo?.item ?? null} documento={anexo?.documento ?? null} onClose={() => setAnexo(null)} />
       <AssociacaoFormDialog aberto={editando} associacao={a} existentes={doc.associacoes} onClose={() => setEditando(false)} />
-      <ConfirmDialog open={apagando} onOpenChange={setApagando} title={`Excluir "${a.nome}"?`} description="O cadastro, os documentos, as cessões de máquinas e os atendimentos desta associação serão apagados. Não dá para desfazer. Se ela só parou de funcionar, mude a situação para Inativa." confirmLabel="Excluir" variant="destructive" onConfirm={() => { excluir.mutateAsync(a).then(voltar, () => undefined); }} />
+      <ConfirmDialog open={apagando} onOpenChange={setApagando} title={`Excluir "${a.nome}"?`} description="O cadastro, os documentos, as cessões de máquinas e os atendimentos desta associação, e os produtores que ela cadastrou, serão apagados. Não dá para desfazer. Se ela só parou de funcionar, mude a situação para Inativa." confirmLabel="Excluir" variant="destructive" onConfirm={() => { excluir.mutateAsync(a).then(voltar, () => undefined); }} />
     </div>
   );
 }
