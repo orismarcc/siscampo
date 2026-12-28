@@ -166,7 +166,7 @@ end $$;
 grant select on public.associacao_usuarios to authenticated;
 grant all on public.associacao_usuarios, public.associacao_produtores to service_role;
 create policy associacao_usuarios_select on public.associacao_usuarios for select to authenticated
-  using (user_id = auth.uid() or public.pode_gerir_associacoes(auth.uid()));
+  using (user_id = (select auth.uid()) or (select public.pode_gerir_associacoes(auth.uid())));
 
 grant select, insert, update on public.associacao_produtores to authenticated;
 create policy associacao_produtores_select on public.associacao_produtores for select to authenticated
@@ -209,7 +209,7 @@ declare t text; dono text;
 begin
   foreach t in array array['profiles', 'user_roles'] loop
     dono := case t when 'profiles' then 'id' else 'user_id' end;
-    execute format('create policy bloqueia_associacao on public.%I as restrictive for select to authenticated using (%I = auth.uid() or not (select public.eh_associacao()))', t, dono);
+    execute format('create policy bloqueia_associacao on public.%I as restrictive for select to authenticated using (%I = (select auth.uid()) or not (select public.eh_associacao()))', t, dono);
     execute format('create policy bloqueia_associacao_insert on public.%I as restrictive for insert to authenticated with check (not (select public.eh_associacao()))', t);
     execute format('create policy bloqueia_associacao_update on public.%I as restrictive for update to authenticated using (not (select public.eh_associacao()))', t);
     execute format('create policy bloqueia_associacao_delete on public.%I as restrictive for delete to authenticated using (not (select public.eh_associacao()))', t);
