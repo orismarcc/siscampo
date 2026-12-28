@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { friendlyDbError } from '@/lib/dbErrors';
@@ -2755,8 +2755,7 @@ export interface TransparenciaResumo {
 }
 
 /** Resumo público (só números agregados) — funciona sem login. */
-export function useTransparencia(ano: number) {
-  return useQuery({
+export const transparenciaDoAno = (ano: number) => queryOptions({
     queryKey: ['transparencia', ano],
     staleTime: 10 * 60_000,
     queryFn: async () => {
@@ -2764,8 +2763,8 @@ export function useTransparencia(ano: number) {
       if (error) throw error;
       return data as TransparenciaResumo;
     },
-  });
-}
+});
+export const useTransparencia = (ano: number) => useQuery(transparenciaDoAno(ano));
 
 // ============= SEFAZ: COMPROVANTES MENSAIS (folhas assinadas) =============
 export interface SefazComprovante {
