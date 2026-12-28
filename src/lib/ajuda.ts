@@ -263,9 +263,11 @@ const AJUDA: Record<string, AjudaDaPagina> = {
   '/transparencia': {
     nome: 'Portal da Transparência', paraQue: 'Qualquer pessoa pode ver aqui o que a Secretaria de Agricultura fez pelos produtores.',
     tarefas: [
-      { como: 'Ver os números de um ano', passos: ['Escolha o ano no alto da página.', 'Toque em um número para ver os detalhes.'] },
-      { como: 'Ver um mês ou um lugar', passos: ['Toque na barra do mês, no serviço ou no assentamento.', 'Os detalhes aparecem logo abaixo.'] },
+      { como: 'Ver os números de um ano', passos: ['Escolha o ano no alto da página.'] },
+      { como: 'Ver um mês', passos: ['Toque na coluna do mês.', 'Os números aparecem embaixo do gráfico, ao lado dos do ano anterior.'] },
+      { como: 'Ver um serviço ou um assentamento', passos: ['Toque em "Abrir" na linha dele.', 'A explicação aparece logo abaixo.'] },
     ],
+    dica: 'Aqui só aparecem somas. Nenhum nome, documento ou endereço de produtor é mostrado.',
   },
   '/conecta-confresa': { nome: 'Conecta Confresa', paraQue: 'É a vitrine da agricultura familiar do município.', tarefas: [] },
   '/oficios': { nome: 'Ofícios', paraQue: 'Reúne os ofícios da secretaria, numerados em sequência.', tarefas: [] },
@@ -285,7 +287,7 @@ export function ajudaDaPagina(caminho: string, busca = '', assistente = false): 
 
 /** Telas que ainda têm a versão antiga: a ajuda explica a nova e avisa quem está na antiga. */
 const ANTIGAS: Record<string, [string, string]> = {
-  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'], '/settings': ['siscampo:configuracoes', 'antiga'], '/import': ['siscampo:importar', 'antiga'],
+  '/dashboard': ['siscampo:painel', 'antigo'], '/services': ['atendimentos-visual', 'lista'], '/dam': ['siscampo:dams', 'antiga'], '/analytics': ['siscampo:analises', 'antiga'], '/calendar': ['siscampo:calendario', 'antigo'], '/operators': ['siscampo:colaboradores', 'antigo'], '/settlements': ['siscampo:assentamentos', 'antigo'], '/audit': ['siscampo:auditoria', 'antiga'], '/demand-types': ['siscampo:servicos', 'antigo'], '/producers': ['siscampo:produtores', 'antigo'], '/deliveries': ['siscampo:entregas', 'antiga'], '/field-services': ['siscampo:filas', 'antiga'], '/patrimony': ['siscampo:patrimonio', 'antigo'], '/sefaz': ['siscampo:sefaz', 'antiga'], '/associacoes': ['siscampo:associacoes', 'antiga'], '/settings': ['siscampo:configuracoes', 'antiga'], '/import': ['siscampo:importar', 'antiga'], '/transparencia': ['siscampo:transparencia', 'antiga'],
 };
 export function usandoTelaAntiga(caminho: string): boolean {
   const [chave, valor] = ANTIGAS[caminho.startsWith('/associacoes/') ? '/associacoes' : caminho] ?? [];
