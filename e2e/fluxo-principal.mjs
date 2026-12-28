@@ -489,8 +489,10 @@ try {
   let errosPublico = 0;
   pp.on('pageerror', (e) => { errosPublico++; console.log('  [erro na página pública]', e.message); });
   await pp.goto(`${BASE}/transparencia`);
-  await pp.getByText('Atendimentos realizados').first().waitFor({ timeout: 30000 }).catch(() => {});
-  ok(await pp.getByText('Atendimentos realizados').first().isVisible().catch(() => false), 'Transparência abre SEM login');
+  // Aqui nenhum atendimento terminou ainda: a página diz isso (o aviso só aparece depois que o banco responde).
+  const semAtendimento = pp.getByText('Ainda não há atendimentos terminados neste ano.');
+  await semAtendimento.waitFor({ timeout: 30000 }).catch(() => {});
+  ok(await semAtendimento.isVisible().catch(() => false), 'Transparência abre SEM login');
   ok(!pp.url().includes('/login'), 'Transparência não redireciona para o login');
   const textoPublico = await pp.locator('body').innerText();
   ok(!/Produtor Ficticio|52998224725|529\.982/.test(textoPublico), 'Transparência não mostra nome nem CPF');
@@ -719,6 +721,8 @@ try {
     if (!await vk(pk.getByRole('dialog').getByRole('heading', { name: nome, exact: true }))) semAjuda.push(rota);
     await pk.keyboard.press('Escape');
   }
+  // A última página aberta é a Transparência, agora com atendimentos terminados.
+  ok(await vk(pk.getByText(/^atendimentos? realizados?$/)), 'Transparência: mostra os atendimentos terminados');
   ok(!semAjuda.length, `Ajuda: abre com as instruções da página${semAjuda.length ? ' (falhou em ' + semAjuda.join(', ') + ')' : ''}`);
   await adm2.close();
 } catch (e) {
