@@ -72,6 +72,7 @@ export const telas = {
   '/associacoes': telaSobDemanda(() => import('@/pages/AssociacoesPage')),
   '/associacoes/:id': telaSobDemanda(() => import('@/pages/AssociacaoPage')),
   '/frota': telaSobDemanda(() => import('@/pages/FrotaPage')),
+  '/caderno': telaSobDemanda(() => import('@/pages/CadernoPage')),
   '/minhas-viagens': telaSobDemanda(() => import('@/pages/MinhasViagensPage')),
   '/patrimony': telaSobDemanda(() => import('@/pages/PatrimonyPage')),
   '/conecta-confresa': VitrinePage,

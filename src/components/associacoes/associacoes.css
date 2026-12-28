@@ -46,3 +46,5 @@
   @keyframes ass-entra { from { opacity: 0; transform: translateY(12px); } } @keyframes ass-cresce { from { transform: scaleX(0); } } @keyframes ass-anel { from { stroke-dashoffset: 163.4; } } @keyframes ass-novo { 0%, 55% { background: hsl(113 38% 84%); } }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .ass-cartao:hover { transform: translateY(-3px); } }
+.ass-casas.cinco > button:last-child { grid-column: span 2; }
+@media (min-width: 760px) { .ass-casas.cinco { grid-template-columns: repeat(5, 1fr); } .ass-casas.cinco > button:last-child { grid-column: auto; } }

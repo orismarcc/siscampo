@@ -283,8 +283,8 @@ export function AtendimentosAssociacao({ associacao, atendimentos, cessoesAtivas
                     <td className="px-3 py-2 text-right tabular-nums">{a.horas != null ? `${fmtNum(Number(a.horas))} h` : '—'}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{a.area_ha != null ? `${fmtNum(Number(a.area_ha))} ha` : '—'}</td>
                     <td className="px-2 py-1 text-right whitespace-nowrap">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" title="Editar" onClick={() => setEditando(a)}><Pencil className="h-4 w-4" /></Button>
-                      {canDelete && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" title="Excluir" onClick={() => setAExcluir(a)}><Trash2 className="h-4 w-4" /></Button>}
+                      {a.associado_id ? <span className="text-xs text-muted-foreground">da associação</span> : <><Button size="icon" variant="ghost" className="h-8 w-8" title="Editar" onClick={() => setEditando(a)}><Pencil className="h-4 w-4" /></Button>
+                      {canDelete && <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive hover:text-destructive" title="Excluir" onClick={() => setAExcluir(a)}><Trash2 className="h-4 w-4" /></Button>}</>}
                     </td>
                   </tr>
                 ))}

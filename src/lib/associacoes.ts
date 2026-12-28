@@ -114,6 +114,10 @@ export interface AtendimentoAssociacao {
   combustivel_litros: number | string | null;
   observacao: string | null;
   created_at: string;
+  updated_at?: string;
+  /** Preenchido quando quem lançou foi a própria associação (cadastro dela). */
+  associado_id?: string | null;
+  situacao?: 'fila' | 'exec' | 'feito';
 }
 
 // ─── CNPJ ────────────────────────────────────────────────────────────────────
@@ -230,8 +234,10 @@ export { DIAS_PROXIMO };
 const num = (v: unknown) => Number(v) || 0;
 
 export interface Totais { atendimentos: number; horas: number; area: number; combustivel: number; produtores: number }
-function totais(lista: AtendimentoAssociacao[]): Totais {
-  const prod = new Set(lista.map((a) => a.producer_id ?? `nome:${(a.produtor_nome || '').trim().toLowerCase()}`));
+function totais(todos: AtendimentoAssociacao[]): Totais {
+  // Só o que foi feito entra nas somas: na fila e em execução ficam de fora.
+  const lista = todos.filter(foiFeito);
+  const prod = new Set(lista.map((a) => a.producer_id ?? a.associado_id ?? `nome:${(a.produtor_nome || '').trim().toLowerCase()}`));
   return {
     atendimentos: lista.length,
     horas: lista.reduce((s, a) => s + num(a.horas), 0),
@@ -255,7 +261,10 @@ function agrupar(lista: AtendimentoAssociacao[], chave: (a: AtendimentoAssociaca
   return Array.from(m.entries()).map(([k, l]) => ({ chave: k, ...totais(l) })).sort((a, b) => b.horas - a.horas || b.atendimentos - a.atendimentos);
 }
 
-export function calcularMetricas(lista: AtendimentoAssociacao[]): MetricasAtendimentos {
+export const foiFeito = (a: AtendimentoAssociacao) => (a.situacao ?? 'feito') === 'feito';
+
+export function calcularMetricas(todos: AtendimentoAssociacao[]): MetricasAtendimentos {
+  const lista = todos.filter(foiFeito);
   return {
     total: totais(lista),
     porMes: agrupar(lista, (a) => a.data_atendimento.slice(0, 7)).map(({ chave, ...t }) => ({ mes: chave, ...t })).sort((a, b) => a.mes.localeCompare(b.mes)),

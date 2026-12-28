@@ -5,7 +5,7 @@
 
 // ─── Enums ───────────────────────────────────────────────────────────────────
 
-export type UserRole = 'admin' | 'operator' | 'motorista';
+export type UserRole = 'admin' | 'operator' | 'motorista' | 'associacao';
 
 /** Values stored in services.status */
 export type ServiceStatus = 'pending' | 'in_progress' | 'completed' | 'proximo' | 'cancelled';

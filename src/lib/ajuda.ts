@@ -242,6 +242,15 @@ const AJUDA: Record<string, AjudaDaPagina> = {
     ],
     dica: 'Produtor que ainda não está no cadastro precisa de CPF para ser criado.',
   },
+  '/caderno': {
+    nome: 'Caderno da associação', paraQue: 'Aqui a associação anota os atendimentos e cadastra os produtores que ela atende.',
+    tarefas: [
+      { como: 'Cadastrar um atendimento', passos: ['Toque em "Cadastrar atendimento".', 'Procure o produtor por nome ou CPF. Se não estiver, cadastre na hora.', 'Escolha o serviço, a máquina e a situação.', 'Toque em "Salvar".'] },
+      { como: 'Mudar a situação', passos: ['Toque no atendimento.', 'Toque em "Editar".', 'Marque "Em execução" ou "Finalizado" e salve. Ao finalizar, informe data, horas, área e combustível.'] },
+      { como: 'Cadastrar um produtor', passos: ['Toque em "Produtores" e depois em "Cadastrar produtor".', 'Preencha nome, CPF e onde mora.', 'Se estiver na propriedade, marque o local.'] },
+    ],
+    dica: 'O caderno precisa de internet. A Secretaria de Agricultura vê o que a associação cadastra aqui.',
+  },
   '/operator': {
     nome: 'Meus Atendimentos', paraQue: 'Aqui ficam os serviços que você vai fazer.',
     tarefas: [
